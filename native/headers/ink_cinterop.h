@@ -12,19 +12,189 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#ifndef THIRD_PARTY_INK_JNI_INTERNAL_STATUS_NATIVE_H_
+#define THIRD_PARTY_INK_JNI_INTERNAL_STATUS_NATIVE_H_
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Callback invoked with `pass_through` and an opaque `const absl::Status*`
+// when a C-ABI function fails with a non-OK status.
+typedef void (*StatusNativeThrowFromStatusFn)(void* pass_through,
+                                              const void* status);
+
+int StatusNative_statusCodeOk();
+
+int StatusNative_statusCodeFailedPrecondition();
+
+int StatusNative_statusCodeInvalidArgument();
+
+int StatusNative_statusCodeNotFound();
+
+int StatusNative_statusCodeOutOfRange();
+
+int StatusNative_statusCodeUnimplemented();
+
+int StatusNative_getStatusCode(const void* status);
+
+// Returns a newly allocated NUL-terminated string for `status`. The caller
+// must free the returned string with `StatusNative_freeStatusString`.
+const char* StatusNative_allocateStatusString(const void* status);
+
+// Frees a string returned by `StatusNative_allocateStatusString` (no-op if
+// `status_str` is null).
+void StatusNative_freeStatusString(const char* status_str);
+
+void StatusNative_throwExceptionFromOkStatusForTesting(
+    void* throw_from_status_pass_through,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
+
+void StatusNative_throwExceptionFromFailedPreconditionForTesting(
+    void* throw_from_status_pass_through,
+    StatusNativeThrowFromStatusFn throw_from_status_callback,
+    const char* message);
+
+void StatusNative_throwExceptionFromInvalidArgumentForTesting(
+    void* throw_from_status_pass_through,
+    StatusNativeThrowFromStatusFn throw_from_status_callback,
+    const char* message);
+
+void StatusNative_throwExceptionFromNotFoundForTesting(
+    void* throw_from_status_pass_through,
+    StatusNativeThrowFromStatusFn throw_from_status_callback,
+    const char* message);
+
+void StatusNative_throwExceptionFromOutOfRangeForTesting(
+    void* throw_from_status_pass_through,
+    StatusNativeThrowFromStatusFn throw_from_status_callback,
+    const char* message);
+
+void StatusNative_throwExceptionFromUnimplementedForTesting(
+    void* throw_from_status_pass_through,
+    StatusNativeThrowFromStatusFn throw_from_status_callback,
+    const char* message);
+
+void StatusNative_throwExceptionFromUnknownStatusCodeForTesting(
+    void* throw_from_status_pass_through,
+    StatusNativeThrowFromStatusFn throw_from_status_callback, int status_code,
+    const char* message);
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
+
+#endif  // THIRD_PARTY_INK_JNI_INTERNAL_STATUS_NATIVE_H_
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#ifndef THIRD_PARTY_INK_GEOMETRY_INTERNAL_JNI_GEOMETRY_TYPES_NATIVE_H_
+#define THIRD_PARTY_INK_GEOMETRY_INTERNAL_JNI_GEOMETRY_TYPES_NATIVE_H_
+
+// Shared C-ABI geometry value types for Kotlin-native and JNI bindings.
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+  float x;
+  float y;
+} GeometryNative_Vec;
+
+typedef struct {
+  float x_min;
+  float y_min;
+  float x_max;
+  float y_max;
+} GeometryNative_Box;
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
+
+#endif  // THIRD_PARTY_INK_GEOMETRY_INTERNAL_JNI_GEOMETRY_TYPES_NATIVE_H_
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#ifndef THIRD_PARTY_INK_STROKES_INTERNAL_JNI_STROKES_TYPES_NATIVE_H_
+#define THIRD_PARTY_INK_STROKES_INTERNAL_JNI_STROKES_TYPES_NATIVE_H_
+
+#include <stdint.h>
+
+// Shared C-ABI stroke value types for Kotlin-native and JNI bindings.
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+  int tool_type_int;
+  float x;
+  float y;
+  int64_t elapsed_time_millis;
+  float stroke_unit_length_cm;
+  float pressure;
+  float tilt_radians;
+  float orientation_radians;
+  float barrel_twist_radians;
+} StrokesNative_StrokeInput;
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
+
+#endif  // THIRD_PARTY_INK_STROKES_INTERNAL_JNI_STROKES_TYPES_NATIVE_H_
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 #ifndef THIRD_PARTY_INK_BRUSH_INTERNAL_JNI_BRUSH_BEHAVIOR_NATIVE_H_
 #define THIRD_PARTY_INK_BRUSH_INTERNAL_JNI_BRUSH_BEHAVIOR_NATIVE_H_
 
 #include <stdint.h>
+
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 int64_t BrushBehaviorNative_createFromOrderedNodes(
-    void* jni_env_pass_through, const int64_t* node_native_pointers,
+    void* throw_from_status_pass_through, const int64_t* node_native_pointers,
     int num_nodes, const char* developer_comment,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void BrushBehaviorNative_free(int64_t native_ptr);
 
@@ -63,6 +233,7 @@ int BrushBehaviorNative_calculateMinimumRequiredVersion(int64_t native_ptr);
 #include <stdbool.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -71,57 +242,61 @@ extern "C" {
 // C++ BrushBehavior::Node object stored in Kotlin.
 
 // If validation fails for any create function, it calls
-// throw_from_status_callback with the value passed as jni_env_pass_through
-// and a pointer to the error absl::Status as const void*.
+// throw_from_status_callback with the value passed as
+// throw_from_status_pass_through and a pointer to the error absl::Status as
+// const void*.
 int64_t SourceNodeNative_create(
-    void* jni_env_pass_through, int source, float source_value_start,
+    void* throw_from_status_pass_through, int source, float source_value_start,
     float source_value_end, int source_out_of_range_behavior,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t ConstantNodeNative_create(
-    void* jni_env_pass_through, float value,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, float value,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t NoiseNodeNative_create(
-    void* jni_env_pass_through, int seed, int vary_over, float base_period,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int seed, int vary_over,
+    float base_period,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t ToolTypeFilterNodeNative_create(
-    void* jni_env_pass_through, bool mouse_enabled, bool touch_enabled,
-    bool stylus_enabled, bool unknown_enabled,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, bool mouse_enabled,
+    bool touch_enabled, bool stylus_enabled, bool unknown_enabled,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t DampingNodeNative_create(
-    void* jni_env_pass_through, int damp_over, float strength,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int damp_over, float strength,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t ResponseNodeNative_create(
-    void* jni_env_pass_through, int64_t easing_function_native_pointer,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through,
+    int64_t easing_function_native_pointer,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t IntegralNodeNative_create(
-    void* jni_env_pass_through, int integrate_over, float integral_value_start,
-    float integral_value_end, int integral_out_of_range_behavior,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int integrate_over,
+    float integral_value_start, float integral_value_end,
+    int integral_out_of_range_behavior,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t BinaryOpNodeNative_create(
-    void* jni_env_pass_through, int operation,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int operation,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t InterpolationNodeNative_create(
-    void* jni_env_pass_through, int interpolation,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int interpolation,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t TargetNodeNative_create(
-    void* jni_env_pass_through, int target, float target_modifier_start,
-    float target_modifier_end,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int target,
+    float target_modifier_start, float target_modifier_end,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t PolarTargetNodeNative_create(
-    void* jni_env_pass_through, int polar_target, float angle_range_start,
-    float angle_range_end, float magnitude_range_start,
+    void* throw_from_status_pass_through, int polar_target,
+    float angle_range_start, float angle_range_end, float magnitude_range_start,
     float magnitude_range_end,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void NodeNative_free(int64_t native_ptr);
 
@@ -256,15 +431,16 @@ int BrushCoatNative_calculateMinimumRequiredVersion(int64_t native_pointer);
 #include <stdbool.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 int64_t BrushFamilyNative_create(
-    void* jni_env_pass_through, const int64_t* coat_native_pointers,
+    void* throw_from_status_pass_through, const int64_t* coat_native_pointers,
     int num_coats, int64_t input_model_pointer,
     const char* client_brush_family_id, const char* developer_comment,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void BrushFamilyNative_free(int64_t native_pointer);
 
@@ -327,20 +503,21 @@ int InputModelNative_calculateMinimumRequiredVersion(int64_t native_pointer);
 
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 int64_t BrushNative_create(
-    void* jni_env_pass_through, int64_t family_native_pointer, float color_red,
-    float color_green, float color_blue, float color_alpha, int color_space_id,
-    float size, float epsilon,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int64_t family_native_pointer,
+    float color_red, float color_green, float color_blue, float color_alpha,
+    int color_space_id, float size, float epsilon,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void BrushNative_free(int64_t native_pointer);
 
 int64_t BrushNative_computeComposeColorLong(
-    void* jni_env_pass_through, int64_t native_pointer,
+    void* compose_color_long_pass_through, int64_t native_pointer,
     int64_t (*compute_compose_color_long_from_components_callback)(
         void*, int, float, float, float, float));
 
@@ -375,15 +552,17 @@ int64_t BrushNative_newCopyOfBrushFamily(int64_t native_pointer);
 #include <stdbool.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 int64_t BrushPaintNative_create(
-    void* jni_env_pass_through, const int64_t* texture_layer_native_pointers,
-    int num_texture_layers, const int64_t* color_function_native_pointers,
-    int num_color_functions, int self_overlap_int,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through,
+    const int64_t* texture_layer_native_pointers, int num_texture_layers,
+    const int64_t* color_function_native_pointers, int num_color_functions,
+    int self_overlap_int,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void BrushPaintNative_free(int64_t native_ptr);
 
@@ -411,17 +590,16 @@ bool BrushPaintNative_isCompatibleWithMeshFormat(
 // Native interface for BrushPaint.TextureLayer:
 
 int64_t TilingTextureNative_create(
-    void* jni_env_pass_through, const char* client_texture_id, float size_x,
-    float size_y, float offset_x, float offset_y, float rotation_degrees,
-    int size_unit, int origin, int wrap_x, int wrap_y, int blend_mode,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, const char* client_texture_id,
+    float size_x, float size_y, float offset_x, float offset_y,
+    float rotation_degrees, int size_unit, int origin, int wrap_x, int wrap_y,
+    int blend_mode, StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t StampingTextureNative_create(
-    void* jni_env_pass_through, const char* client_texture_id,
+    void* throw_from_status_pass_through, const char* client_texture_id,
     int animation_frames, int animation_rows, int animation_columns,
     int64_t animation_duration_millis, int animation_repeat_mode,
-    int blend_mode,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    int blend_mode, StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void TextureLayerNative_free(int64_t native_ptr);
 
@@ -464,25 +642,25 @@ int TextureLayerNative_getBlendModeInt(int64_t native_ptr);
 // Native interface for BrushPaint.ColorFunction:
 
 int64_t ColorFunctionNative_createOpacityMultiplier(
-    void* jni_env_pass_through, float multiplier,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, float multiplier,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t ColorFunctionNative_createHueOffset(
-    void* jni_env_pass_through, float offsetDegrees,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, float offsetDegrees,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t ColorFunctionNative_createChromaMultiplier(
-    void* jni_env_pass_through, float multiplier,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, float multiplier,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t ColorFunctionNative_createLightnessOffset(
-    void* jni_env_pass_through, float offset,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, float offset,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t ColorFunctionNative_createReplaceColor(
-    void* jni_env_pass_through, float color_red, float color_green,
+    void* throw_from_status_pass_through, float color_red, float color_green,
     float color_blue, float color_alpha, int color_space_id,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void ColorFunctionNative_free(int64_t native_ptr);
 
@@ -495,13 +673,13 @@ float ColorFunctionNative_getChromaMultiplier(int64_t native_ptr);
 float ColorFunctionNative_getLightnessOffset(int64_t native_ptr);
 
 int64_t ColorFunctionNative_computeReplaceColorLong(
-    void* jni_env_pass_through, int64_t native_ptr,
+    void* compose_color_long_pass_through, int64_t native_ptr,
     int64_t (*compose_color_long_from_components_callback)(void*, int, float,
                                                            float, float,
                                                            float));
 
 int64_t ColorFunctionNative_computeTransformedColorLong(
-    void* jni_env_pass_through, int64_t native_ptr, float color_red,
+    void* compose_color_long_pass_through, int64_t native_ptr, float color_red,
     float color_green, float color_blue, float color_alpha, int color_space_id,
     int64_t (*compose_color_long_from_components_callback)(void*, int, float,
                                                            float, float,
@@ -542,17 +720,18 @@ int ColorFunctionNative_calculateMinimumRequiredVersion(int64_t native_ptr);
 
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 int64_t BrushTipNative_create(
-    void* jni_env_pass_through, float scale_x, float scale_y,
+    void* throw_from_status_pass_through, float scale_x, float scale_y,
     float corner_rounding, float slant_degrees, float pinch,
     float rotation_degrees, float particle_gap_distance_scale,
     int64_t particle_gap_duration_millis,
     const int64_t* behavior_native_pointers, int num_behaviors,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void BrushTipNative_free(int64_t native_ptr);
 
@@ -602,6 +781,7 @@ int BrushTipNative_calculateMinimumRequiredVersion(int64_t native_ptr);
 
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -618,18 +798,19 @@ int64_t EasingFunctionNative_createCopyOf(int64_t other_native_ptr);
 // EasingFunction::Predefined parameters and returns a pointer to it as
 // int64_t, suitable for wrapping in a Kotlin EasingFunction. If validation
 // fails, calls throw_from_status_callback with the value passed as
-// jni_env_pass_through and a pointer to the error absl::Status as const void*.
+// throw_from_status_pass_through and a pointer to the error absl::Status as
+// const void*.
 int64_t EasingFunctionNative_createPredefined(
-    void* jni_env_pass_through, int value,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int value,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 // Creates a new heap-allocated C++ EasingFunction with
 // EasingFunction::CubicBezier parameters and returns a pointer to it as
 // int64_t, suitable for wrapping in a Kotlin EasingFunction. If validation
 // fails, calls throw_from_status_callback as above.
 int64_t EasingFunctionNative_createCubicBezier(
-    void* jni_env_pass_through, float x1, float y1, float x2, float y2,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, float x1, float y1, float x2,
+    float y2, StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 // Creates a new heap-allocated C++ EasingFunction with
 // EasingFunction::Linear parameters and returns a pointer to it as
@@ -638,16 +819,16 @@ int64_t EasingFunctionNative_createCubicBezier(
 // num_coords, consisting of interleaved x- and y-coordinates. If validation
 // fails, calls throw_from_status_callback as above.
 int64_t EasingFunctionNative_createLinear(
-    void* jni_env_pass_through, const float* points, int num_coords,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, const float* points, int num_coords,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 // Creates a new heap-allocated C++ EasingFunction with
 // EasingFunction::Steps parameters and returns a pointer to it as
 // int64_t, suitable for wrapping in a Kotlin EasingFunction. If validation
 // fails, calls throw_from_status_callback as above.
 int64_t EasingFunctionNative_createSteps(
-    void* jni_env_pass_through, int step_count, int step_position,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int step_count, int step_position,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 // Frees a Kotlin EasingFunction.nativePointer.
 void EasingFunctionNative_free(int64_t native_ptr);
@@ -794,6 +975,7 @@ int64_t StockBrushesNative_createPredictionFadeOutBehavior();
 #ifndef THIRD_PARTY_INK_GEOMETRY_INTERNAL_JNI_AFFINE_TRANSFORM_NATIVE_H_
 #define THIRD_PARTY_INK_GEOMETRY_INTERNAL_JNI_AFFINE_TRANSFORM_NATIVE_H_
 
+
 // C-compatible library header for Kotlin-native bindings.
 
 #ifdef __cplusplus
@@ -801,12 +983,7 @@ extern "C" {
 #endif
 
 typedef struct {
-  float x;
-  float y;
-} AffineTransformNative_Vec;
-
-typedef struct {
-  AffineTransformNative_Vec center;
+  GeometryNative_Vec center;
   float width;
   float height;
   float rotation_degrees;
@@ -878,19 +1055,15 @@ float AngleNative_normalizedAboutZeroDegrees(float degrees);
 
 #include <stdbool.h>
 
+
 // C-compatible library header for Kotlin-native bindings.
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef struct {
-  float x;
-  float y;
-} BoxNative_Vec;
-
-BoxNative_Vec BoxNative_createCenter(float rect_x_min, float rect_y_min,
-                                     float rect_x_max, float rect_y_max);
+GeometryNative_Vec BoxNative_createCenter(float rect_x_min, float rect_y_min,
+                                          float rect_x_max, float rect_y_max);
 
 bool BoxNative_containsPoint(float rect_x_min, float rect_y_min,
                              float rect_x_max, float rect_y_max, float point_x,
@@ -1125,23 +1298,12 @@ void MeshFormatNative_free(int64_t native_ptr);
 #include <stddef.h>
 #include <stdint.h>
 
+
 // C-compatible library header for Kotlin-native bindings.
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct {
-  float x_min;
-  float y_min;
-  float x_max;
-  float y_max;
-} MeshNative_Box;
-
-typedef struct {
-  float x;
-  float y;
-} MeshNative_Vec;
 
 // The native_ptr parameter of these methods contains the raw pointer to a
 // C++ Mesh object stored in Kotlin on Mesh.nativePointer.
@@ -1169,7 +1331,7 @@ int MeshNative_getAttributeCount(int64_t native_ptr);
 bool MeshNative_isEmpty(int64_t native_ptr);
 
 // Can only be called if MeshNative_isEmpty returns false.
-MeshNative_Box MeshNative_getBounds(int64_t native_ptr);
+GeometryNative_Box MeshNative_getBounds(int64_t native_ptr);
 
 int MeshNative_fillAttributeUnpackingParams(int64_t native_ptr,
                                             int attribute_index, float* offsets,
@@ -1177,8 +1339,8 @@ int MeshNative_fillAttributeUnpackingParams(int64_t native_ptr,
 
 int64_t MeshNative_newCopyOfFormat(int64_t native_ptr);
 
-MeshNative_Vec MeshNative_getVertexPosition(int64_t native_ptr,
-                                            int vertex_index);
+GeometryNative_Vec MeshNative_getVertexPosition(int64_t native_ptr,
+                                                int vertex_index);
 
 #ifdef __cplusplus
 }  // extern "C"
@@ -1204,6 +1366,7 @@ MeshNative_Vec MeshNative_getVertexPosition(int64_t native_ptr,
 
 #include <stdbool.h>
 
+
 // C-compatible library header for Kotlin-native bindings.
 
 #ifdef __cplusplus
@@ -1211,30 +1374,18 @@ extern "C" {
 #endif
 
 typedef struct {
-  float x;
-  float y;
-} ParallelogramNative_Vec;
-
-typedef struct {
-  ParallelogramNative_Vec first;
-  ParallelogramNative_Vec second;
+  GeometryNative_Vec first;
+  GeometryNative_Vec second;
 } ParallelogramNative_SemiAxes;
 
 typedef struct {
-  float xmin;
-  float ymin;
-  float xmax;
-  float ymax;
-} ParallelogramNative_Box;
-
-typedef struct {
-  ParallelogramNative_Vec corner1;
-  ParallelogramNative_Vec corner2;
-  ParallelogramNative_Vec corner3;
-  ParallelogramNative_Vec corner4;
+  GeometryNative_Vec corner1;
+  GeometryNative_Vec corner2;
+  GeometryNative_Vec corner3;
+  GeometryNative_Vec corner4;
 } ParallelogramNative_Corners;
 
-ParallelogramNative_Box ParallelogramNative_computeBoundingBox(
+GeometryNative_Box ParallelogramNative_computeBoundingBox(
     float center_x, float center_y, float width, float height,
     float rotation_degrees, float skew);
 
@@ -1276,23 +1427,12 @@ bool ParallelogramNative_contains(float center_x, float center_y, float width,
 #include <stddef.h>
 #include <stdint.h>
 
+
 // C-compatible library header for Kotlin-native bindings.
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct {
-  float x;
-  float y;
-} PartitionedMeshNative_Vec;
-
-typedef struct {
-  float x_min;
-  float y_min;
-  float x_max;
-  float y_max;
-} PartitionedMeshNative_Box;
 
 // The native_ptr parameter of these methods contains the raw pointer to a
 // C++ PartitionedMesh object stored in Kotlin on PartitionedMesh.nativePointer.
@@ -1322,14 +1462,14 @@ int PartitionedMeshNative_getOutlineVertexCount(int64_t native_ptr,
                                                 int group_index,
                                                 int outline_index);
 
-PartitionedMeshNative_Vec PartitionedMeshNative_getOutlineVertexPosition(
+GeometryNative_Vec PartitionedMeshNative_getOutlineVertexPosition(
     int64_t native_ptr, int group_index, int outline_index,
     int outline_vertex_index);
 
 bool PartitionedMeshNative_isEmpty(int64_t native_ptr);
 
 // Can only be called if PartitionedMeshNative_isEmpty returns false.
-PartitionedMeshNative_Box PartitionedMeshNative_getBounds(int64_t native_ptr);
+GeometryNative_Box PartitionedMeshNative_getBounds(int64_t native_ptr);
 
 float PartitionedMeshNative_triangleCoverage(
     int64_t native_ptr, float triangle_p0_x, float triangle_p0_y,
@@ -1435,18 +1575,14 @@ bool TriangleNative_contains(float triangle_p0_x, float triangle_p0_y,
 #ifndef THIRD_PARTY_INK_GEOMETRY_INTERNAL_JNI_VEC_NATIVE_H_
 #define THIRD_PARTY_INK_GEOMETRY_INTERNAL_JNI_VEC_NATIVE_H_
 
+
 // C-compatible library header for Kotlin-native bindings.
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef struct {
-  float x;
-  float y;
-} VecNative_Vec;
-
-VecNative_Vec VecNative_unitVec(float x, float y);
+GeometryNative_Vec VecNative_unitVec(float x, float y);
 
 float VecNative_absoluteAngleBetweenInDegrees(float first_vec_x,
                                               float first_vec_y,
@@ -1477,94 +1613,13 @@ float VecNative_signedAngleBetweenInDegrees(float first_vec_x,
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#ifndef THIRD_PARTY_INK_KMP_STATUS_NATIVE_H_
-#define THIRD_PARTY_INK_KMP_STATUS_NATIVE_H_
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-int StatusNative_statusCodeOk();
-
-int StatusNative_statusCodeFailedPrecondition();
-
-int StatusNative_statusCodeInvalidArgument();
-
-int StatusNative_statusCodeNotFound();
-
-int StatusNative_statusCodeOutOfRange();
-
-int StatusNative_statusCodeUnimplemented();
-
-int StatusNative_getStatusCode(const void* status);
-
-// Returns a newly allocated NUL-terminated string for `status`. The caller
-// must free the returned string with `StatusNative_freeStatusString`.
-const char* StatusNative_allocateStatusString(const void* status);
-
-// Frees a string returned by `StatusNative_allocateStatusString` (no-op if
-// `status_str` is null).
-void StatusNative_freeStatusString(const char* status_str);
-
-void StatusNative_throwExceptionFromOkStatusForTesting(
-    void* jni_env_pass_through,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
-
-void StatusNative_throwExceptionFromFailedPreconditionForTesting(
-    void* jni_env_pass_through,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
-    const char* message);
-
-void StatusNative_throwExceptionFromInvalidArgumentForTesting(
-    void* jni_env_pass_through,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
-    const char* message);
-
-void StatusNative_throwExceptionFromNotFoundForTesting(
-    void* jni_env_pass_through,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
-    const char* message);
-
-void StatusNative_throwExceptionFromOutOfRangeForTesting(
-    void* jni_env_pass_through,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
-    const char* message);
-
-void StatusNative_throwExceptionFromUnimplementedForTesting(
-    void* jni_env_pass_through,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
-    const char* message);
-
-void StatusNative_throwExceptionFromUnknownStatusCodeForTesting(
-    void* jni_env_pass_through,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
-    int status_code, const char* message);
-
-#ifdef __cplusplus
-}  // extern "C"
-#endif
-
-#endif  // THIRD_PARTY_INK_KMP_STATUS_NATIVE_H_
-// Copyright 2026 Google LLC
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//      http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
 #ifndef THIRD_PARTY_INK_RENDERING_METAL_METAL_RENDERER_NATIVE_H_
 #define THIRD_PARTY_INK_RENDERING_METAL_METAL_RENDERER_NATIVE_H_
 
 // C-compatible library header for Kotlin-native bindings.
 
 #include <stdint.h>
+
 
 #ifdef __cplusplus
 extern "C" {
@@ -1583,7 +1638,7 @@ int64_t MetalRendererNative_create(
     int sample_count,
     void* (*texture_for_id_callback)(int64_t metal_renderer_native_ptr,
                                      const char* texture_id),
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 // Draws an in-progress stroke using the given render encoder. `render_encoder`
 // is a pointer to a MTLRenderCommandEncoder. `in_progress_stroke_native_ptr` is
@@ -1636,19 +1691,147 @@ void MetalRendererNative_free(int64_t native_ptr);
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#ifndef THIRD_PARTY_INK_RENDERING_OPENGL_OPENGL_RENDERER_NATIVE_H_
+#define THIRD_PARTY_INK_RENDERING_OPENGL_OPENGL_RENDERER_NATIVE_H_
+
+// C-compatible library header for Kotlin/Native and JNI bindings.
+
+#include <stdbool.h>
+#include <stdint.h>
+
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// The `native_ptr` parameter of these functions contains the raw pointer to a
+// C++ `ink::rendering::opengl::OpenGlRenderer` object stored in Kotlin on
+// `GLRenderer.nativePointer`.
+
+// Framebuffer color encoding modes matching
+// `ink::rendering::opengl::OpenGlRenderer::FramebufferColorEncoding`.
+enum OpenGlNativeFramebufferColorEncoding {
+  kOpenGlFramebufferColorEncodingAuto = 0,
+  kOpenGlFramebufferColorEncodingSrgb = 1,
+  kOpenGlFramebufferColorEncodingLinear = 2,
+};
+
+// Result populated by `OpenGlNativeGetTextureFn`.
+typedef struct OpenGlNativeTextureResult {
+  uint32_t gl_texture_id;
+  int32_t width;
+  int32_t height;
+  const uint8_t* rgba8_pixels;
+  int32_t rgba8_byte_count;
+  bool is_premultiplied;
+} OpenGlNativeTextureResult;
+
+// Callback signature for supplying texture metadata or pixel data for
+// `texture_id`. Populates `*out_result` and returns `true` if found; returns
+// `false` otherwise. `pass_through` is the opaque pointer registered alongside
+// the callback.
+typedef bool (*OpenGlNativeGetTextureFn)(void* pass_through,
+                                         const char* texture_id,
+                                         OpenGlNativeTextureResult* out_result);
+
+// Callback signature for releasing a non-null `rgba8_pixels` buffer returned by
+// `OpenGlNativeGetTextureFn`. `pass_through` is the opaque pointer registered
+// alongside the callback.
+typedef void (*OpenGlNativeReleasePixelsFn)(void* pass_through,
+                                            const uint8_t* pixels);
+
+// Creates a heap-allocated `ink::rendering::opengl::OpenGlRenderer` in the
+// currently bound OpenGL ES 3.0+ context, returning a raw pointer to it (or 0
+// after invoking `throw_from_status_callback` with
+// `throw_from_status_pass_through` on failure).
+//
+// * `throw_from_status_pass_through`: Call-scoped opaque pointer forwarded only
+//   synchronously to `throw_from_status_callback` if creation fails.
+// * `sample_count`: MSAA sample count when `>= 1` (`1` disables both MSAA and
+//   shader-based anti-aliasing), or `< 0` (conventionally `-1`) to enable
+//   shader-based anti-aliasing. `0` is invalid and fails with an
+//   invalid-argument error.
+// * `texture_callback_pass_through`: Opaque caller-owned pointer (for example,
+//   a Kotlin/Native `StableRef`) forwarded as `pass_through` to
+//   `get_texture_callback` and `release_pixels_callback` during draw calls. If
+//   non-null, it must remain valid until `OpenGlRendererNative_destroy`
+//   completes (or `OpenGlRendererNative_free` if `OpenGlRendererNative_destroy`
+//   is not called).
+// * `get_texture_callback` / `release_pixels_callback`: Optional lazy texture
+//   lookup hooks. Whenever `get_texture_callback` returns `true` with a
+//   non-null `out_result->rgba8_pixels`, the renderer copies
+//   `out_result->rgba8_byte_count` bytes (when `> 0`) and immediately invokes
+//   `release_pixels_callback` (if non-null) with
+//   `texture_callback_pass_through` and `out_result->rgba8_pixels`.
+int64_t OpenGlRendererNative_create(
+    void* throw_from_status_pass_through, int32_t sample_count,
+    bool has_stencil_buffer, int32_t framebuffer_color_encoding,
+    void* texture_callback_pass_through,
+    OpenGlNativeGetTextureFn get_texture_callback,
+    OpenGlNativeReleasePixelsFn release_pixels_callback,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
+
+// Draws an `InProgressStroke` into the currently bound framebuffer.
+void OpenGlRendererNative_drawInProgressStroke(
+    void* throw_from_status_pass_through, int64_t native_ptr,
+    int64_t in_progress_stroke_native_ptr, int32_t viewport_width,
+    int32_t viewport_height, float stroke_to_screen_transform_m00,
+    float stroke_to_screen_transform_m10, float stroke_to_screen_transform_m20,
+    float stroke_to_screen_transform_m01, float stroke_to_screen_transform_m11,
+    float stroke_to_screen_transform_m21, int64_t animator_clock_state_millis,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
+
+// Draws a completed `Stroke` into the currently bound framebuffer.
+void OpenGlRendererNative_drawStroke(
+    void* throw_from_status_pass_through, int64_t native_ptr,
+    int64_t stroke_native_ptr, int32_t viewport_width, int32_t viewport_height,
+    float stroke_to_screen_transform_m00, float stroke_to_screen_transform_m10,
+    float stroke_to_screen_transform_m20, float stroke_to_screen_transform_m01,
+    float stroke_to_screen_transform_m11, float stroke_to_screen_transform_m21,
+    int64_t animator_clock_state_millis,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
+
+// Releases OpenGL resources owned by the renderer on the current GL thread.
+// Idempotent; must be called before deleting the GL context.
+void OpenGlRendererNative_destroy(int64_t native_ptr);
+
+// Deletes the heap-allocated `OpenGlRenderer` instance. Safe to call from any
+// thread once `OpenGlRendererNative_destroy` has run on the GL thread.
+void OpenGlRendererNative_free(int64_t native_ptr);
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif
+
+#endif  // THIRD_PARTY_INK_RENDERING_OPENGL_OPENGL_RENDERER_NATIVE_H_
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 #ifndef THIRD_PARTY_INK_STORAGE_INTERNAL_JNI_BRUSH_FAMILY_SERIALIZATION_NATIVE_H_
 #define THIRD_PARTY_INK_STORAGE_INTERNAL_JNI_BRUSH_FAMILY_SERIALIZATION_NATIVE_H_
 
 #include <stdint.h>
+
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 int64_t BrushFamilySerializationNative_createFromProto(
-    void* jni_env_pass_through, void* on_decode_texture_pass_through,
+    void* throw_from_status_pass_through, void* on_decode_texture_pass_through,
     const int8_t* byte_array, int size, int max_version,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
+    StatusNativeThrowFromStatusFn throw_from_status_callback,
     const char* (*on_decode_texture_callback)(void* pass_through,
                                               const char* encoded_id,
                                               const int8_t* bitmap,
@@ -1679,9 +1862,9 @@ int8_t* BrushFamilySerializationNative_encodeMultiple(
     int8_t* (*alloc_native_array_callback)(void* pass_through, int size));
 
 int64_t MultipleBrushFamiliesNative_createFromProto(
-    void* jni_env_pass_through, void* on_decode_texture_pass_through,
+    void* throw_from_status_pass_through, void* on_decode_texture_pass_through,
     const int8_t* byte_array, int size, int max_version,
-    void (*throw_from_status_callback)(void* jni_env, const void* status),
+    StatusNativeThrowFromStatusFn throw_from_status_callback,
     const char* (*on_decode_texture_callback)(void* pass_through,
                                               const char* encoded_id,
                                               const int8_t* bitmap,
@@ -1719,6 +1902,7 @@ void MultipleBrushFamiliesNative_free(int64_t native_pointer);
 #include <stdbool.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -1726,9 +1910,9 @@ extern "C" {
 // byte_array contains a serialized ink.proto.CodedModeledShape. If
 // the array is empty, byte_array will be nullptr.
 int64_t PartitionedMeshSerializationNative_createFromProto(
-    void* jni_env_pass_through, const int8_t* byte_array, int size,
+    void* throw_from_status_pass_through, const int8_t* byte_array, int size,
     bool fill_missing_attributes,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 // native_pointer is a raw pointer to an ink::PartitionedMesh.
 //
@@ -1767,6 +1951,7 @@ int8_t* PartitionedMeshSerializationNative_encode(
 
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -1774,8 +1959,8 @@ extern "C" {
 // byte_array contains a serialized ink.proto.CodedStrokeInputBatch. If
 // the array is empty, byte_array will be nullptr.
 int64_t StrokeInputBatchSerializationNative_createFromProto(
-    void* jni_env_pass_through, const int8_t* byte_array, int size,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, const int8_t* byte_array, int size,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 // native_ptr is a raw pointer to an ink::StrokeInputBatch.
 //
@@ -1815,33 +2000,10 @@ int8_t* StrokeInputBatchSerializationNative_encode(
 #include <stdbool.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct {
-  int tool_type_int;
-  float x;
-  float y;
-  int64_t elapsed_time_millis;
-  float stroke_unit_length_cm;
-  float pressure;
-  float tilt_radians;
-  float orientation_radians;
-  float barrel_twist_radians;
-} InProgressStrokeNative_Input;
-
-typedef struct {
-  float x;
-  float y;
-} InProgressStrokeNative_Vec;
-
-typedef struct {
-  float min_x;
-  float min_y;
-  float max_x;
-  float max_y;
-} InProgressStrokeNative_Box;
 
 // Construct a native InProgressStroke and return a pointer to it as a long.
 int64_t InProgressStrokeNative_create();
@@ -1856,14 +2018,14 @@ void InProgressStrokeNative_start(int64_t native_pointer,
                                   float base_animation_phase);
 
 bool InProgressStrokeNative_enqueueInputs(
-    void* jni_env_pass_through, int64_t native_pointer,
+    void* throw_from_status_pass_through, int64_t native_pointer,
     int64_t real_inputs_pointer, int64_t predicted_inputs_pointer,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 bool InProgressStrokeNative_updateShape(
-    void* jni_env_pass_through, int64_t native_pointer,
+    void* throw_from_status_pass_through, int64_t native_pointer,
     int64_t j_current_elapsed_time_millis,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 void InProgressStrokeNative_finishInput(int64_t native_pointer);
 
@@ -1887,7 +2049,7 @@ void InProgressStrokeNative_populateInputs(
     int64_t native_pointer, int64_t mutable_stroke_input_batch_pointer,
     int from, int to);
 
-InProgressStrokeNative_Input InProgressStrokeNative_getInput(
+StrokesNative_StrokeInput InProgressStrokeNative_getInput(
     int64_t native_pointer, int index);
 
 float InProgressStrokeNative_getBasePaintAnimationPhase(int64_t native_pointer);
@@ -1899,13 +2061,13 @@ bool InProgressStrokeNative_hasMeshBounds(int64_t native_pointer,
 
 // Cannot be called unless InProgressStrokeNative_hasMeshBounds is true for that
 // coat index.
-InProgressStrokeNative_Box InProgressStrokeNative_getMeshBounds(
-    int64_t native_pointer, int coat_index);
+GeometryNative_Box InProgressStrokeNative_getMeshBounds(int64_t native_pointer,
+                                                        int coat_index);
 
 bool InProgressStrokeNative_hasUpdatedRegion(int64_t native_pointer);
 
 // Cannot be called unless hasUpdateRegion is true.
-InProgressStrokeNative_Box InProgressStrokeNative_getUpdatedRegion(
+GeometryNative_Box InProgressStrokeNative_getUpdatedRegion(
     int64_t native_pointer);
 
 void InProgressStrokeNative_resetUpdatedRegion(int64_t native_pointer);
@@ -1917,13 +2079,14 @@ int InProgressStrokeNative_getOutlineVertexCount(int64_t native_pointer,
                                                  int coat_index,
                                                  int outline_index);
 
-InProgressStrokeNative_Vec InProgressStrokeNative_getOutlinePosition(
+GeometryNative_Vec InProgressStrokeNative_getOutlinePosition(
     int64_t native_pointer, int coat_index, int outline_index,
     int outline_vertex_index);
 
-InProgressStrokeNative_Vec InProgressStrokeNative_getPosition(
-    int64_t native_pointer, int coat_index, int partition_index,
-    int vertex_index);
+GeometryNative_Vec InProgressStrokeNative_getPosition(int64_t native_pointer,
+                                                      int coat_index,
+                                                      int partition_index,
+                                                      int vertex_index);
 
 int InProgressStrokeNative_getMeshPartitionCount(int64_t native_pointer,
                                                  int coat_index);
@@ -1959,6 +2122,7 @@ int64_t InProgressStrokeNative_newCopyOfMeshFormat(int64_t native_pointer,
 
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -1966,8 +2130,9 @@ extern "C" {
 // Creates a closed shape from the given stroke input batch and returns the
 // native pointer to the resulting PartitionedMesh.
 int64_t MeshCreationNative_createClosedShapeFromStrokeInputBatch(
-    void* jni_env_pass_through, int64_t stroke_input_batch_native_pointer,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through,
+    int64_t stroke_input_batch_native_pointer,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 #ifdef __cplusplus
 }  // extern "C"
@@ -1994,21 +2159,10 @@ int64_t MeshCreationNative_createClosedShapeFromStrokeInputBatch(
 #include <stdbool.h>
 #include <stdint.h>
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct {
-  int tool_type_int;
-  float x;
-  float y;
-  int64_t elapsed_time_millis;
-  float stroke_unit_length_cm;
-  float pressure;
-  float tilt_radians;
-  float orientation_radians;
-  float barrel_twist_radians;
-} StrokeInputBatchNative_Input;
 
 int64_t StrokeInputBatchNative_create(void);
 
@@ -2016,7 +2170,7 @@ void StrokeInputBatchNative_free(int64_t native_pointer);
 
 int StrokeInputBatchNative_getSize(int64_t native_pointer);
 
-StrokeInputBatchNative_Input StrokeInputBatchNative_getStrokeInput(
+StrokesNative_StrokeInput StrokeInputBatchNative_getStrokeInput(
     int64_t native_pointer, int index);
 
 int64_t StrokeInputBatchNative_getDurationMillis(int64_t native_pointer);
@@ -2042,15 +2196,15 @@ float StrokeInputBatchNative_getBasePaintAnimationPhase(int64_t native_pointer);
 void MutableStrokeInputBatchNative_clear(int64_t native_pointer);
 
 bool MutableStrokeInputBatchNative_appendSingle(
-    void* jni_env_pass_through, int64_t native_pointer, int tool_type, float x,
-    float y, int64_t elapsed_time_millis, float stroke_unit_length_cm,
+    void* throw_from_status_pass_through, int64_t native_pointer, int tool_type,
+    float x, float y, int64_t elapsed_time_millis, float stroke_unit_length_cm,
     float pressure, float tilt, float orientation, float barrel_twist,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 bool MutableStrokeInputBatchNative_appendBatch(
-    void* jni_env_pass_through, int64_t native_pointer,
+    void* throw_from_status_pass_through, int64_t native_pointer,
     int64_t append_from_native_pointer,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int64_t MutableStrokeInputBatchNative_newCopy(int64_t native_pointer);
 
@@ -2084,6 +2238,7 @@ void MutableStrokeInputBatchNative_setBasePaintAnimationPhase(
 
 #include <stdbool.h>
 #include <stdint.h>
+
 
 #ifdef __cplusplus
 extern "C" {
@@ -2120,10 +2275,10 @@ int64_t StrokeNative_createWithSubtract(
     float stroke_e, float stroke_f);
 
 int64_t MultipleStrokesNative_createWithSplit(
-    void* jni_env_pass_through, int64_t target_stroke_ptr, float transform_a,
-    float transform_b, float transform_c, float transform_d, float transform_e,
-    float transform_f, float tolerance,
-    void (*throw_from_status_callback)(void* jni_env, const void* status));
+    void* throw_from_status_pass_through, int64_t target_stroke_ptr,
+    float transform_a, float transform_b, float transform_c, float transform_d,
+    float transform_e, float transform_f, float tolerance,
+    StatusNativeThrowFromStatusFn throw_from_status_callback);
 
 int32_t MultipleStrokesNative_getStrokeCount(int64_t native_pointer);
 
