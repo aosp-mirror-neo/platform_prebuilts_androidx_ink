@@ -27,7 +27,7 @@ var createInkKmpModule = (() => {
 // before the code. Then that object will be used in the code, and you
 // can continue to use Module afterwards as well.
 // Determine the runtime environment we are in. You can customize this by
-// setting the ENVIRONMENT setting at compile time (see settings.js).
+// setting the ENVIRONMENT setting at compile time.
 // Attempt to auto-detect the environment
 var ENVIRONMENT_IS_WEB = !!globalThis.window;
 
@@ -47,7 +47,7 @@ var quit_ = (status, toThrow) => {
   throw toThrow;
 };
 
-if (typeof __filename != "undefined") {
+if (typeof __filename !== "undefined") {
   // Node
   _scriptName = __filename;
 } else if (ENVIRONMENT_IS_WORKER) {
@@ -151,10 +151,12 @@ var err = console.error.bind(console);
 //    site/build/text/docs/api_reference/preamble.js.txt
 // You can also build docs locally as HTML or other formats in site/
 // An online HTML version (which may be of a different version of Emscripten)
-//    is up at http://kripken.github.io/emscripten-site/docs/api_reference/preamble.js.html
+//    is up at https://emscripten.org/docs/api_reference/preamble.js.html
 var wasmBinary;
 
 // Wasm globals
+var wasmModule;
+
 //========================================
 // Runtime essentials
 //========================================
@@ -181,7 +183,7 @@ class EmscriptenSjLj extends EmscriptenEH {}
 // Prevent Closure from minifying the binaryDecode() function, or otherwise
 // Closure may analyze through the WASM_BINARY_DATA placeholder string into this
 // function, leading into incorrect results.
-/** @noinline */ function binaryDecode(bin) {
+/** @noinline */ function binaryDecode(bin, expectedLength) {
   for (var i = 0, l = bin.length, o = new Uint8Array(l), c; i < l; ++i) {
     c = bin.charCodeAt(i);
     o[i] = ~c >> 8 & c;
@@ -220,7 +222,7 @@ function updateMemoryViews() {
 function preRun() {
   var preRun = Module["preRun"];
   if (preRun) {
-    if (typeof preRun == "function") preRun = [ preRun ];
+    if (typeof preRun === "function") preRun = [ preRun ];
     onPreRuns.push(...preRun);
   }
   // Begin ATPRERUNS hooks
@@ -241,7 +243,7 @@ function initRuntime() {
 function postRun() {
   var postRun = Module["postRun"];
   if (postRun) {
-    if (typeof postRun == "function") postRun = [ postRun ];
+    if (typeof postRun === "function") postRun = [ postRun ];
     onPostRuns.push(...postRun);
   }
   // Begin ATPOSTRUNS hooks
@@ -266,21 +268,13 @@ function postRun() {
   // a trap or not based on a hidden field within the object. So at the moment
   // we don't have a way of throwing a wasm trap from JS. TODO Make a JS API that
   // allows this in the wasm spec.
-  // Suppress closure compiler warning here. Closure compiler's builtin extern
-  // definition for WebAssembly.RuntimeError claims it takes no arguments even
-  // though it can.
-  // TODO(https://github.com/google/closure-compiler/pull/3913): Remove if/when upstream closure gets fixed.
-  /** @suppress {checkTypes} */ var e = new WebAssembly.RuntimeError(what);
-  // Throw the error whether or not MODULARIZE is set because abort is used
-  // in code paths apart from instantiation where an exception is expected
-  // to be thrown when abort is called.
-  throw e;
+  throw new WebAssembly.RuntimeError(what);
 }
 
 var wasmBinaryFile;
 
 function findWasmBinary() {
-  return binaryDecode(' asm   m` `}}` ` `` ` `  ` ``}` ` `~~ ` `}}`Iaa ab ac ad ae af ag ah  ai aj ak al $#	\n\n\r   		pé%Aàæ A A  AÀ AÀ AÀ AÀ Aà Aà A A A! A% A) A- A - A 1 A 5 AÀ5 Aà5 A6 A 6 AÀ6 Aà6 A7 A 7 A ; A ? A Ã  A¨Ã  A¬Ã  A°Ã  A¸Ã  A¼Ã  AÀÃ  AÐÃ  AÐÇ ¸-m n .opqrstuvw	x\nyzA\rBCDEFGHIJKLMNOPQRST U!V"W#X$Y Z _ -$ ,aa ba !ca  	 A$+*)"%(#&\' \nÙ\\#q E@  ( (F   F@A@  ("-  " E   ("-  "Gr\r @ - ! - " E\r Aj! Aj!   F\r    FW~@AÈâ ( "­  ­B|Bøÿÿÿ|"BÿÿÿÿX@ §" ? AtM\r  	\rAàâ A06 AAÈâ   6     AAð× Aø× A A A ó(\n# Ak"\n$ @@@@@@@@@@@@  AôM@Aäâ ( "A  AjAøq  AI"Av" v"Aq@@ AsAq  j"At"Aã j"  (c"("F@Aäâ  A~ wq6    6   6 Aj!   Ar6  j" (Ar6\r Aìâ ( M\r @@A  t"A  kr   tqh"At"Aã j" (c" ("F@Aäâ  A~ wq6   6  6   Ar6   j"  k"Ar6   j 6 Aìâ ( "@ AxqAã j!Aøâ ( !Aäâ ( "A Avt"qE@Aäâ   r6   (!  6  6  6  6  Aj! Aøâ  6 Aìâ  6 \rAèâ ( " E\r  hAt(e"(Axq k! !@@ (" E@ (" E\r  (Axq k"   I"!    !  ! (!  (" G@ ("  6   6 (" Aj ("E\r Aj!@ ! " Aj!  ("\r   Aj!  ("\r  A 6 A!  A¿K\r   Aj"Axq!Aèâ ( "E\r A!A  k!  AôÿÿM@ A& Avg" kvAq  AtkA>j!@@@ At(e"E@A ! A !  A AvkA  AGt!@@ (Axq k" O\r  ! "\r A ! !    ("   AvAqj("F   !  At! \r    rE@A !A t" A   kr q" E\r  hAt(e!   E\r@  (Axq k" I!   !    !  ("   (" \r  E\r  Aìâ (  kO\r  (!  (" G@ ("  6   6\n (" Aj ("E\r Aj!@ ! " Aj!  ("\r   Aj!  ("\r  A 6 	 Aìâ ( "M@Aøâ ( ! @  k"AO@Aìâ  6 Aøâ    j"6   Ar6   j 6    Ar6Aøâ A 6 Aìâ A 6    Ar6   j" (Ar6  Aj!  Aðâ ( "I@Aðâ   k"6 Aüâ Aüâ ( "  j"6   Ar6   Ar6  Aj! A !  A/j"A¼æ ( @AÄæ ( AÈæ B7 AÀæ B 7 A¼æ  \nAjApqAØªÕªs6 AÐæ A 6 A æ A 6 A "j"A  k"q" M\r\nAæ ( "@Aæ ( " j"	 M  	Ir\rA æ -  Aq\r@@Aüâ ( "@A¤æ ! @  ( " M@    (jI\r  (" \r A \r"AF\r !AÀæ ( " Ak" q@  k  jA   kqj!  M\rAæ ( " @Aæ ( " j" M   Ir\r \r"  G\r  k q"\r"  (   (jF\r !   AF  A0jOrE@AÄæ ( "  kjA  kq"\rAF\r  j!  !  "AG\rA ! A !  AG\rA æ A æ ( Ar6  \r"AFA \r" AFr   Mr\r   k" A(jM\rAæ Aæ (  j" 6 Aæ (   I@Aæ   6 @@@Aüâ ( "@A¤æ ! @   ( "  ("jF\r  (" \r Aôâ ( " A    ME@Aôâ  6 A ! A¨æ  6 A¤æ  6 Aã A6 Aã A¼æ ( 6 A°æ A 6 @  At" Aã j"6c  6c  Aj" A G\r Aðâ  A(k" A  kAq"k"6 Aüâ   j"6   Ar6   jA(6Aã AÌæ ( 6   I  Mr\r   (Aq\r     j6Aüâ Aüâ ( " A   kAq"j"6 Aðâ Aðâ (  j" k"6   Ar6   jA(6Aã AÌæ ( 6 Aôâ (  K@Aôâ  6   j!A¤æ ! @@   ( "G@  (" \r  - AqE\rA¤æ ! @@  ( " M@    (j"I\r  (! Aðâ  A(k" A  kAq"k"6 Aüâ   j"6   Ar6   jA(6Aã AÌæ ( 6   A\' kAqjA/k"    AjI"A6 A¬æ ) 7 A¤æ ) 7A¨æ  6 A¬æ  Aj6 A¤æ  6 A°æ A 6  Aj! @  A6  Aj  Aj!  I\r   F\r   (A~q6   k"Ar6  6  AÿM@ AøqAã j! Aäâ ( "A Avt"qE@Aäâ   r6     (!   6  6A!AA!  AÿÿÿM@ A& Avg" kvAq  AtrA>s!    6 B 7  AtAå j!@@Aèâ ( "A  t"qE@Aèâ   r6   6  A  AvkA   AGt!  ( !@ "(Axq F\r  Av!  At!   Aqj"("\r   6  6A! "! A ("  6  6   6A ! A!A  j 6  j  6 Aðâ ( "  M\r Aðâ    k"6 Aüâ Aüâ ( "  j"6   Ar6   Ar6  Aj! Aàâ A06 A !    6     ( j6 A  kAqj" Ar6 A  kAqj"  j"k!@Aüâ (  F@Aüâ  6 Aðâ Aðâ (  j" 6    Ar6Aøâ (  F@Aøâ  6 Aìâ Aìâ (  j" 6    Ar6   j  6  (" AqAF@  Axq!	 (!@  AÿM@ (" F@Aäâ Aäâ ( A~  Avwq6   6  6 (!@  G@ ("  6   6@ ("  Aj (" E\r Aj!@ !  "Aj!  (" \r  Aj! (" \r  A 6 A ! E\r @ (At" (e F@  Aå j 6  \rAèâ Aèâ ( A~ (wq6 @  (F@  6  6 E\r  6 (" @   6   6 (" E\r    6   6  	j!  	j"(!    A~q6  Ar6  j 6  AÿM@ AøqAã j! Aäâ ( "A Avt"qE@Aäâ   r6     (!   6  6   6  6A! AÿÿÿM@ A& Avg" kvAq  AtrA>s!  6 B 7 AtAå j! @@Aèâ ( "A t"qE@Aèâ   r6    6  A AvkA  AGt!  ( !@ " (Axq F\r Av! At!   Aqj"("\r   6   6  6  6  (" 6   6 A 6   6  6 Aj! @ E\r @ (At"(e F@ Aå j  6   \rAèâ Aèâ ( A~ (wq6 @  (F@   6   6  E\r   6 ("@   6   6 ("E\r    6   6@ AM@   j" Ar6   j"   (Ar6  Ar6  j" Ar6  j 6  AÿM@ AøqAã j! Aäâ ( "A Avt"qE@Aäâ   r6     (!   6  6   6  6A!  AÿÿÿM@ A& Avg" kvAq  AtrA>s!    6 B 7  AtAå j!@@Aèâ ( "A  t"qE@Aèâ   r6   6   6 A  AvkA   AGt!  ( !@ "(Axq F\r  Av!  At!   Aqj"("\r   6  6  6  6 ("  6  6 A 6  6   6 Aj! @ E\r @ (At"(e F@ Aå j  6   \rAèâ Aèâ ( A~ (wq6 @  (F@   6   6  E\r   6 ("@   6   6 ("E\r    6   6@ AM@   j" Ar6   j"   (Ar6  Ar6  j" Ar6  j 6 Aìâ ( "@ AxqAã j! Aøâ ( !Aäâ ( "A Avt"qE@Aäâ   r6     (!   6  6   6  6Aøâ  6 Aìâ  6  Aj!  \nAj$      /}  * "CÛÉÀ CÛÉ@  CÛIÀ_ CÛI@^.}C      * "CÛÉ@" CÛÉ@[  C    ]    A § B § § B §   A: 5@   (G\r   A: 4@  ("E@  A6$   6   6 AG\r  (0AF\r  F@  ("AF@   6 !  (0AG\r AF\r    ($Aj6$  A: 6v  ($"E@   6   6  A6$    (86@@  (  (8G\r   ( G\r   (AG\r   6  A: 6  A6   Aj6$ ±   j!@@  ("Aq\r  AqE\r  ( " j!@@@   k" Aøâ ( G@  (! AÿM@   ("G\rAäâ Aäâ ( A~ Avwq6   (!   G@  (" 6  6  ("  Aj  ("E\r  Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6  (AqAG\rAìâ  6   (A~q6   Ar6  6   6  6A ! E\r @  (At"(e  F@ Aå j 6  \rAèâ Aèâ ( A~  (wq6 @   (F@  6  6 E\r  6  ("@  6  6  ("E\r   6  6@@@@ ("AqE@Aüâ (  F@Aüâ   6 Aðâ Aðâ (  j"6    Ar6  Aøâ ( G\rAìâ A 6 Aøâ A 6 Aøâ (  F@Aøâ   6 Aìâ Aìâ (  j"6    Ar6   j 6  Axq j! (! AÿM@ (" F@Aäâ Aäâ ( A~ Avwq6   6  6 (!  G@ (" 6  6 (" Aj ("E\r Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6   A~q6   Ar6   j 6 A ! E\r @ (At"(e F@ Aå j 6  \rAèâ Aèâ ( A~ (wq6 @  (F@  6  6 E\r  6 ("@  6  6 ("E\r   6  6   Ar6   j 6   Aøâ ( G\r Aìâ  6  AÿM@ AøqAã j!Aäâ ( "A Avt"qE@Aäâ   r6   (!   6   6   6   6A! AÿÿÿM@ A& Avg"kvAq AtrA>s!   6  B 7 AtAå j!@@Aèâ ( "A t"qE@Aèâ   r6    6    6 A AvkA  AGt! ( !@ "(Axq F\r Av! At!  Aqj"("\r    6   6    6    6 ("  6   6  A 6   6   6@  E\r   Ak"  Ak( "Axq" j!@ Aq\r  AqE\r  ( "k"Aôâ ( I\r   j! @@@Aøâ (  G@ (! AÿM@  ("G\rAäâ Aäâ ( A~ Avwq6  (!  G@ (" 6  6 (" Aj ("E\r Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6  (AqAG\rAìâ   6   (A~q6   Ar6   6   6  6A ! E\r @ (At"(e F@ Aå j 6  \rAèâ Aèâ ( A~ (wq6 @  (F@  6  6 E\r  6 ("@  6  6 ("E\r   6  6  O\r  ("AqE\r @@@@ AqE@Aüâ (  F@Aüâ  6 Aðâ Aðâ (   j" 6    Ar6 Aøâ ( G\rAìâ A 6 Aøâ A 6 Aøâ (  F@Aøâ  6 Aìâ Aìâ (   j" 6    Ar6   j  6  Axq  j!  (! AÿM@ (" F@Aäâ Aäâ ( A~ Avwq6   6  6 (!  G@ (" 6  6 (" Aj ("E\r Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6   A~q6   Ar6   j  6 A ! E\r @ (At"(e F@ Aå j 6  \rAèâ Aèâ ( A~ (wq6 @  (F@  6  6 E\r  6 ("@  6  6 ("E\r   6  6   Ar6   j  6  Aøâ ( G\r Aìâ   6   AÿM@  AøqAã j!Aäâ ( "A  Avt" qE@Aäâ    r6   (!   6   6  6   6A!  AÿÿÿM@  A&  Avg"kvAq AtrA>s!  6 B 7 AtAå j!@Aèâ ( "A t"qE@Aèâ   r6   6 A!A  A AvkA  AGt! ( !@ "(Axq  F\r Av! At!  Aqj"("\r   6A! !A!  " (" 6  6A! A!A !  j 6   6   j 6 Aã Aã ( Ak" A  6 Í  ¼"AvAÿq"AÿF@  CÛÉ@"    At"A¶¿ÈxM@  C       A¶¿ÈxF E@A ! A	t"A N@@ Ak! At"A N\r  A kt AÿÿÿqAr! AJ@@@ AÛ¤k"A H\r  "\r   C     At! Ak"AJ\r A!@ AÛ¤k"A H\r  "\r   C     AÿÿÿM@@ Ak! "At! AI\r  Axq Ak Atr A kv A Jr¾¢ Aøß AÄÒ \nAà AàÑ AA Aà AÑ AA AÿA¨à AÑ AAAÿ Aà AÑ AA AÿA´à AÙÏ AA~AÿÿAÀà AÐÏ AA AÿÿAÌà AèÏ AAxAÿÿÿÿAØà AßÏ AA AAäà AÒ AAxAÿÿÿÿAðà AøÑ AA AAüà AîÑ BBÿÿÿÿÿÿÿÿÿ Aá AåÑ B BAá AìÏ AA á A½Ò AAØ AÒ AàØ AAÒ A¨Ù AAÒ AôÙ AA®Ò Aü× AÀÚ AA Ö  AèÚ A AåÖ  AÛ AA¾Ö  A¸Û AAíÒ  AàÛ AAÓ  AÜ AA´Ó  A°Ü AAÑÓ  AØÜ AA×  AÝ AA¨×  AèÚ A A·Ô  AÛ AAÔ  A¸Û AAùÔ  AàÛ AA×Ô  AÜ AAÿÕ  A°Ü AAÝÕ  A¨Ý AA¼Õ  AÐÝ A	AÕ  AøÝ AA÷Ó  A Þ AAÏ×  " AÐ AAòÏ AAÞÐ AA·Ð A.# Ak"$    C5ú<8 Aj Aj$ Cá.eB.# Ak"$    C5ú<8 Aj Aj$ Cá.eB"# Ak"$    8 Aj Aj$ "# Ak"$    8 Aj Aj$  #    $     ( @    7    ( @      ("        ( ( 	     ¤ @   ( @  (G\r (AF\r  6   (  E\r @ ( G@  (G\r AG\r A6   6  6   ((Aj6(@ ($AG\r  (AG\r  A: 6 A6, @   ( @  (G\r (AF\r  6   (  @@ ( G@  (G\r AG\r A6   6 @ (,AF\r  A ;4  ("    A   ( (  - 5AF@ A6, - 4E\r A6,  6  ((Aj6( ($AG\r (AG\r A: 6  ("       ( ( 4   ( ((F@     ("      ( (     ( ((F@   Ô# AÐ k"$ @A  ( (F\r # A@j"$   ( "Ak( "j!@ Ak( "(AüÞ ( F@A   !  N@ B 7 A 6 AøÞ 6  6  6 B 7 B 7$ B 7, A 6< B74  Aj  AA  ( (  (\r B 7 A 6 AÈÞ 6  6 AøÞ 6 B 7 B 7$ B 7, B 7 3 A 6< A: ;  Aj AA  ( ( A !@@ ((  (A  ($AFA  ( AFA  (,AF! (AG@ (,\r ( AG\r ($AG\r (! A@k$ A  E\r  ( "E\r AjA A8ü  A: K A6    6  6 A6D  Aj A ( (   (," AF@  ($6   AF AÐ j$  AÉÒ 6 Aç6 AÑ 6  \r   ( (F   ­  AM@ A!@A    AM" AkqE@ ! @ " At!   I\r A@  k M@Aàâ A06 A A A AjAxq AI"  jAj"E\r  Ak!@  Ak qE@ !  Ak"( "Axq   jAkA   kqAk"  A   kAMj"  k"k! AqE@ ( !   6    j6      (AqrAr6   j" (Ar6   ( AqrAr6   j" (Ar6  @  ("AqE\r  Axq" AjM\r     AqrAr6   j"  k"Ar6   j" (Ar6    Aj@  ("" Aq@@  -  E\r  Aj" Aq\r @  "Aj! A ( "k rAxqAxF\r @ " Aj!  -  \r    kAj""  @    ü\n    A \\ AÐâ A 6 AÌâ A6 AÐâ AÔâ ( 6 AÔâ AÌâ 6 AØâ A6 AÜâ A 6 AÜâ AÔâ ( 6 AÔâ AØâ 6 ä  A\n1044768705 A -1 AÀunknown AÀ5googlefile:/google_src/files/1044768705/depot/google3 AÀbuild-secure-info:source-uri AÀ1 Aàemscripten-wasm32 AàDec 15 2026 00:15:44 A//depot/google3 A$73b4910d-ad9c-4361-a9c5-ba94869685a7 A!lrbex-enqueue-targets@loib2.prod.google.com:/google/src/cloud/buildrabbit-username/buildrabbit-client/google3 A%libink.so_20261215_0014_RC00 A)&//third_party/ink/kmp:ink_kmp_wasm_bin A-\n1797322544 A -8Blaze, release blaze-2026.12.06-2 (mainline @1037231293) A 1Kblaze-out/wasm-opt-ST-2b07e53c9e6a/bin/third_party/ink/kmp/ink_kmp_wasm_bin A 51 AÀ5plain Aà5\n1044768705 A6none A 6none AÀ6none Aà60 A70 A 7rbex-enqueue-targets A ;loib2.prod.google.com A ?A/google/src/cloud/buildrabbit-username/buildrabbit-client/google3 A Ã $ÁçE>    ÿÿÿÿ   0÷ k           ÁçE> AÐÃ *Built on Dec 15 2026 00:15:44 (1797322544) AÐÇ Xchangelist 1044768705 with baseline 1044768705 in a mint client based on //depot/google3 AÐÏ ôunsigned short unsigned int float AngleNative_normalizedAboutZeroRadians AngleNative_normalizedRadians AngleNative_normalizedAboutZeroDegrees AngleNative_normalizedDegrees %s:%d: %s unsigned char third_party/emscripten/stable/system/lib/libcxxabi/src/private_typeinfo.cpp bool unsigned long long unsigned long std::wstring std::string std::u16string std::u32string double void catching a class without an object? emscripten::memory_view<short> emscripten::memory_view<unsigned short> emscripten::memory_view<int> emscripten::memory_view<unsigned int> emscripten::memory_view<float> emscripten::memory_view<uint8_t> emscripten::memory_view<int8_t> emscripten::memory_view<uint16_t> emscripten::memory_view<int16_t> emscripten::memory_view<uint64_t> emscripten::memory_view<int64_t> emscripten::memory_view<uint32_t> emscripten::memory_view<int32_t> emscripten::memory_view<char> emscripten::memory_view<unsigned char> emscripten::memory_view<signed char> emscripten::memory_view<long> emscripten::memory_view<unsigned long> emscripten::memory_view<double>  0  0  fpf ´0  ,  N10emscripten3valE  ´0   ,  NSt3__212basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEE  ´0  h,  NSt3__212basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEE  ´0  °,  NSt3__212basic_stringIDsNS_11char_traitsIDsEENS_9allocatorIDsEEEE   ´0  ü,  NSt3__212basic_stringIDiNS_11char_traitsIDiEENS_9allocatorIDiEEEE   ´0  H-  N10emscripten11memory_viewIcEE  ´0  p-  N10emscripten11memory_viewIaEE  ´0  -  N10emscripten11memory_viewIhEE  ´0  À-  N10emscripten11memory_viewIsEE  ´0  è-  N10emscripten11memory_viewItEE  ´0  .  N10emscripten11memory_viewIiEE  ´0  8.  N10emscripten11memory_viewIjEE  ´0  `.  N10emscripten11memory_viewIlEE  ´0  .  N10emscripten11memory_viewImEE  ´0  °.  N10emscripten11memory_viewIxEE  ´0  Ø.  N10emscripten11memory_viewIyEE  ´0   /  N10emscripten11memory_viewIfEE  ´0  (/  N10emscripten11memory_viewIdEE  Ü0  T/  01  N10__cxxabiv116__shim_type_infoE    Ü0  /  H/  N10__cxxabiv117__class_type_infoE       Ä/     	   \n         Ü0  Ð/  H/  N10__cxxabiv123__fundamental_type_infoE °/   0  v   °/  0  b   °/  0  c   °/  $0  h   °/  00  a   °/  <0  s   °/  H0  t   °/  T0  i   °/  `0  j   °/  l0  l   °/  x0  m   °/  0  x   °/  0  y   °/  0  f   °/  ¨0  d       x/     \r   \n                      ü0        \n                  Ü0  1  x/  N10__cxxabiv120__si_class_type_infoE    ´0  81  St9type_info AÈâ `3');
+  return binaryDecode(' asm   m` `}}` ` `` ` `  ` ``}` ` `~~ ` `}}`Iaa ab ac ad ae af ag ah  ai aj ak al $#	\n\n\r   		pé%A°ç A A  AÀ AÀ AÀ AÀ Aà Aà A A A! A% A) A- A - A 1 A 5 AÀ5 Aà5 A6 A 6 AÀ6 Aà6 A7 A 7 A ; A ? A Ã  A¨Ã  A¬Ã  A°Ã  A¸Ã  A¼Ã  AÀÃ  AÐÃ  AÐÇ ¸-m n .opqrstuvw	x\nyzA\rBCDEFGHIJKLMNOPQRST U!V"W#X$Y Z _ -$ ,aa ba !ca  	 A$+*)"%(#&\'!\nå\\#q E@  ( (F   F@A@  ("-  " E   ("-  "Gr\r @ - ! - " E\r Aj! Aj!   F\r    FW~@Aã ( "­  ­B|Bøÿÿÿ|"BÿÿÿÿX@ §" ? AtM\r  	\rA´ã A06 AAã   6     AAØ AØ A A A ó(\n# Ak"\n$ @@@@@@@@@@@@  AôM@A¸ã ( "A  AjAøq  AI"Av" v"Aq@@ AsAq  j"At"Aàã j"  (èc"("F@A¸ã  A~ wq6    6   6 Aj!   Ar6  j" (Ar6\r AÀã ( M\r @@A  t"A  kr   tqh"At"Aàã j" (èc" ("F@A¸ã  A~ wq6   6  6   Ar6   j"  k"Ar6   j 6 AÀã ( "@ AxqAàã j!AÌã ( !A¸ã ( "A Avt"qE@A¸ã   r6   (!  6  6  6  6  Aj! AÌã  6 AÀã  6 \rA¼ã ( " E\r  hAt(èe"(Axq k! !@@ (" E@ (" E\r  (Axq k"   I"!    !  ! (!  (" G@ ("  6   6 (" Aj ("E\r Aj!@ ! " Aj!  ("\r   Aj!  ("\r  A 6 A!  A¿K\r   Aj"Axq!A¼ã ( "E\r A!A  k!  AôÿÿM@ A& Avg" kvAq  AtkA>j!@@@ At(èe"E@A ! A !  A AvkA  AGt!@@ (Axq k" O\r  ! "\r A ! !    ("   AvAqj("F   !  At! \r    rE@A !A t" A   kr q" E\r  hAt(èe!   E\r@  (Axq k" I!   !    !  ("   (" \r  E\r  AÀã (  kO\r  (!  (" G@ ("  6   6\n (" Aj ("E\r Aj!@ ! " Aj!  ("\r   Aj!  ("\r  A 6 	 AÀã ( "M@AÌã ( ! @  k"AO@AÀã  6 AÌã    j"6   Ar6   j 6    Ar6AÌã A 6 AÀã A 6    Ar6   j" (Ar6  Aj!  AÄã ( "I@AÄã   k"6 AÐã AÐã ( "  j"6   Ar6   Ar6  Aj! A !  A/j"Aç ( @Aç ( Aç B7 Aç B 7 Aç  \nAjApqAØªÕªs6 A¤ç A 6 Aôæ A 6 A "j"A  k"q" M\r\nAðæ ( "@Aèæ ( " j"	 M  	Ir\rAôæ -  Aq\r@@AÐã ( "@Aøæ ! @  ( " M@    (jI\r  (" \r A \r"AF\r !Aç ( " Ak" q@  k  jA   kqj!  M\rAðæ ( " @Aèæ ( " j" M   Ir\r \r"  G\r  k q"\r"  (   (jF\r !   AF  A0jOrE@Aç ( "  kjA  kq"\rAF\r  j!  !  "AG\rA ! A !  AG\rAôæ Aôæ ( Ar6  \r"AFA \r" AFr   Mr\r   k" A(jM\rAèæ Aèæ (  j" 6 Aìæ (   I@Aìæ   6 @@@AÐã ( "@Aøæ ! @   ( "  ("jF\r  (" \r AÈã ( " A    ME@AÈã  6 A ! Aüæ  6 Aøæ  6 AØã A6 AÜã Aç ( 6 Aç A 6 @  At" Aàã j"6èc  6ìc  Aj" A G\r AÄã  A(k" A  kAq"k"6 AÐã   j"6   Ar6   jA(6AÔã A ç ( 6   I  Mr\r   (Aq\r     j6AÐã AÐã ( " A   kAq"j"6 AÄã AÄã (  j" k"6   Ar6   jA(6AÔã A ç ( 6 AÈã (  K@AÈã  6   j!Aøæ ! @@   ( "G@  (" \r  - AqE\rAøæ ! @@  ( " M@    (j"I\r  (! AÄã  A(k" A  kAq"k"6 AÐã   j"6   Ar6   jA(6AÔã A ç ( 6   A\' kAqjA/k"    AjI"A6 Aç ) 7 Aøæ ) 7Aüæ  6 Aç  Aj6 Aøæ  6 Aç A 6  Aj! @  A6  Aj  Aj!  I\r   F\r   (A~q6   k"Ar6  6  AÿM@ AøqAàã j! A¸ã ( "A Avt"qE@A¸ã   r6     (!   6  6A!AA!  AÿÿÿM@ A& Avg" kvAq  AtrA>s!    6 B 7  AtAèå j!@@A¼ã ( "A  t"qE@A¼ã   r6   6  A  AvkA   AGt!  ( !@ "(Axq F\r  Av!  At!   Aqj"("\r   6  6A! "! A ("  6  6   6A ! A!A  j 6  j  6 AÄã ( "  M\r AÄã    k"6 AÐã AÐã ( "  j"6   Ar6   Ar6  Aj! A´ã A06 A !    6     ( j6 A  kAqj" Ar6 A  kAqj"  j"k!@AÐã (  F@AÐã  6 AÄã AÄã (  j" 6    Ar6AÌã (  F@AÌã  6 AÀã AÀã (  j" 6    Ar6   j  6  (" AqAF@  Axq!	 (!@  AÿM@ (" F@A¸ã A¸ã ( A~  Avwq6   6  6 (!@  G@ ("  6   6@ ("  Aj (" E\r Aj!@ !  "Aj!  (" \r  Aj! (" \r  A 6 A ! E\r @ (At" (èe F@  Aèå j 6  \rA¼ã A¼ã ( A~ (wq6 @  (F@  6  6 E\r  6 (" @   6   6 (" E\r    6   6  	j!  	j"(!    A~q6  Ar6  j 6  AÿM@ AøqAàã j! A¸ã ( "A Avt"qE@A¸ã   r6     (!   6  6   6  6A! AÿÿÿM@ A& Avg" kvAq  AtrA>s!  6 B 7 AtAèå j! @@A¼ã ( "A t"qE@A¼ã   r6    6  A AvkA  AGt!  ( !@ " (Axq F\r Av! At!   Aqj"("\r   6   6  6  6  (" 6   6 A 6   6  6 Aj! @ E\r @ (At"(èe F@ Aèå j  6   \rA¼ã A¼ã ( A~ (wq6 @  (F@   6   6  E\r   6 ("@   6   6 ("E\r    6   6@ AM@   j" Ar6   j"   (Ar6  Ar6  j" Ar6  j 6  AÿM@ AøqAàã j! A¸ã ( "A Avt"qE@A¸ã   r6     (!   6  6   6  6A!  AÿÿÿM@ A& Avg" kvAq  AtrA>s!    6 B 7  AtAèå j!@@A¼ã ( "A  t"qE@A¼ã   r6   6   6 A  AvkA   AGt!  ( !@ "(Axq F\r  Av!  At!   Aqj"("\r   6  6  6  6 ("  6  6 A 6  6   6 Aj! @ E\r @ (At"(èe F@ Aèå j  6   \rA¼ã A¼ã ( A~ (wq6 @  (F@   6   6  E\r   6 ("@   6   6 ("E\r    6   6@ AM@   j" Ar6   j"   (Ar6  Ar6  j" Ar6  j 6 AÀã ( "@ AxqAàã j! AÌã ( !A¸ã ( "A Avt"qE@A¸ã   r6     (!   6  6   6  6AÌã  6 AÀã  6  Aj!  \nAj$      /}  * "CÛÉÀ CÛÉ@  CÛIÀ_ CÛI@^.}C      * "CÛÉ@" CÛÉ@[  C    ]    A § B § § B §   A: 5@   (G\r   A: 4@  ("E@  A6$   6   6 AG\r  (0AF\r  F@  ("AF@   6 !  (0AG\r AF\r    ($Aj6$  A: 6v  ($"E@   6   6  A6$    (86@@  (  (8G\r   ( G\r   (AG\r   6  A: 6  A6   Aj6$ ±   j!@@  ("Aq\r  AqE\r  ( " j!@@@   k" AÌã ( G@  (! AÿM@   ("G\rA¸ã A¸ã ( A~ Avwq6   (!   G@  (" 6  6  ("  Aj  ("E\r  Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6  (AqAG\rAÀã  6   (A~q6   Ar6  6   6  6A ! E\r @  (At"(èe  F@ Aèå j 6  \rA¼ã A¼ã ( A~  (wq6 @   (F@  6  6 E\r  6  ("@  6  6  ("E\r   6  6@@@@ ("AqE@AÐã (  F@AÐã   6 AÄã AÄã (  j"6    Ar6  AÌã ( G\rAÀã A 6 AÌã A 6 AÌã (  F@AÌã   6 AÀã AÀã (  j"6    Ar6   j 6  Axq j! (! AÿM@ (" F@A¸ã A¸ã ( A~ Avwq6   6  6 (!  G@ (" 6  6 (" Aj ("E\r Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6   A~q6   Ar6   j 6 A ! E\r @ (At"(èe F@ Aèå j 6  \rA¼ã A¼ã ( A~ (wq6 @  (F@  6  6 E\r  6 ("@  6  6 ("E\r   6  6   Ar6   j 6   AÌã ( G\r AÀã  6  AÿM@ AøqAàã j!A¸ã ( "A Avt"qE@A¸ã   r6   (!   6   6   6   6A! AÿÿÿM@ A& Avg"kvAq AtrA>s!   6  B 7 AtAèå j!@@A¼ã ( "A t"qE@A¼ã   r6    6    6 A AvkA  AGt! ( !@ "(Axq F\r Av! At!  Aqj"("\r    6   6    6    6 ("  6   6  A 6   6   6@  E\r   Ak"  Ak( "Axq" j!@ Aq\r  AqE\r  ( "k"AÈã ( I\r   j! @@@AÌã (  G@ (! AÿM@  ("G\rA¸ã A¸ã ( A~ Avwq6  (!  G@ (" 6  6 (" Aj ("E\r Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6  (AqAG\rAÀã   6   (A~q6   Ar6   6   6  6A ! E\r @ (At"(èe F@ Aèå j 6  \rA¼ã A¼ã ( A~ (wq6 @  (F@  6  6 E\r  6 ("@  6  6 ("E\r   6  6  O\r  ("AqE\r @@@@ AqE@AÐã (  F@AÐã  6 AÄã AÄã (   j" 6    Ar6 AÌã ( G\rAÀã A 6 AÌã A 6 AÌã (  F@AÌã  6 AÀã AÀã (   j" 6    Ar6   j  6  Axq  j!  (! AÿM@ (" F@A¸ã A¸ã ( A~ Avwq6   6  6 (!  G@ (" 6  6 (" Aj ("E\r Aj!@ ! "Aj! ("\r  Aj! ("\r  A 6   A~q6   Ar6   j  6 A ! E\r @ (At"(èe F@ Aèå j 6  \rA¼ã A¼ã ( A~ (wq6 @  (F@  6  6 E\r  6 ("@  6  6 ("E\r   6  6   Ar6   j  6  AÌã ( G\r AÀã   6   AÿM@  AøqAàã j!A¸ã ( "A  Avt" qE@A¸ã    r6   (!   6   6  6   6A!  AÿÿÿM@  A&  Avg"kvAq AtrA>s!  6 B 7 AtAèå j!@A¼ã ( "A t"qE@A¼ã   r6   6 A!A  A AvkA  AGt! ( !@ "(Axq  F\r Av! At!  Aqj"("\r   6A! !A!  " (" 6  6A! A!A !  j 6   6   j 6 AØã AØã ( Ak" A  6 Í  ¼"AvAÿq"AÿF@  CÛÉ@"    At"A¶¿ÈxM@  C       A¶¿ÈxF E@A ! A	t"A N@@ Ak! At"A N\r  A kt AÿÿÿqAr! AJ@@@ AÛ¤k"A H\r  "\r   C     At! Ak"AJ\r A!@ AÛ¤k"A H\r  "\r   C     AÿÿÿM@@ Ak! "At! AI\r  Axq Ak Atr A kv A Jr¾® AÄà AäÒ \nAÐà AÒ AA AÜà A¯Ñ AA AÿAôà A¨Ñ AAAÿ Aèà A¦Ñ AA AÿAá AùÏ AA~AÿÿAá AðÏ AA AÿÿAá AÐ AAxAÿÿÿÿA¤á AÿÏ AA AA°á A¡Ò AAxAÿÿÿÿA¼á AÒ AA AAÈá AÒ BBÿÿÿÿÿÿÿÿÿ AÔá AÒ B BAàá AÐ AAìá AÝÒ AA¸Ø A³Ò AÙ AA¦Ò AÈÙ AA¿Ò AÚ AAÎÒ AØ AàÚ AAÀÖ  AÛ A A×  A°Û AAÞÖ  AØÛ AAÓ  AÜ AA¬Ó  A¨Ü AAÔÓ  AÐÜ AAñÓ  AøÜ AAª×  A Ý AAÈ×  AÛ A A×Ô  A°Û AA¶Ô  AØÛ AAÕ  AÜ AA÷Ô  A¨Ü AAÖ  AÐÜ AAýÕ  AÈÝ A	AÜÕ  AðÝ A\nAºÕ  AÞ AAÔ  AÀÞ AAï×  AèÞ AAÐÏ  " A¹Ð AAÐ AAþÐ AA×Ð A.# Ak"$    C5ú<8 Aj Aj$ Cá.eB.# Ak"$    C5ú<8 Aj Aj$ Cá.eB"# Ak"$    8 Aj Aj$ "# Ak"$    8 Aj Aj$  #    $     ( @    7    ( @      ("        ( ( 	     ¤ @   ( @  (G\r (AF\r  6   (  E\r @ ( G@  (G\r AG\r A6   6  6   ((Aj6(@ ($AG\r  (AG\r  A: 6 A6, @   ( @  (G\r (AF\r  6   (  @@ ( G@  (G\r AG\r A6   6 @ (,AF\r  A ;4  ("    A   ( (  - 5AF@ A6, - 4E\r A6,  6  ((Aj6( ($AG\r (AG\r A: 6  ("       ( ( 4   ( ((F@     ("      ( (     ( ((F@   Ô# AÐ k"$ @A  ( (F\r # A@j"$   ( "Ak( "j!@ Ak( "(AÈß ( F@A   !  N@ B 7 A 6 AÄß 6  6  6 B 7 B 7$ B 7, A 6< B74  Aj  AA  ( (  (\r B 7 A 6 Aß 6  6 AÄß 6 B 7 B 7$ B 7, B 7 3 A 6< A: ;  Aj AA  ( ( A !@@ ((  (A  ($AFA  ( AFA  (,AF! (AG@ (,\r ( AG\r ($AG\r (! A@k$ A  E\r  ( "E\r AjA A8ü  A: K A6    6  6 A6D  Aj A ( (   (," AF@  ($6   AF AÐ j$  AéÒ 6 Aæ6 A´Ñ 6  \r   ( (F   ­  AM@ A!@A    AM" AkqE@ ! @ " At!   I\r A@  k M@A´ã A06 A A A AjAxq AI"  jAj"E\r  Ak!@  Ak qE@ !  Ak"( "Axq   jAkA   kqAk"  A   kAMj"  k"k! AqE@ ( !   6    j6      (AqrAr6   j" (Ar6   ( AqrAr6   j" (Ar6  @  ("AqE\r  Axq" AjM\r     AqrAr6   j"  k"Ar6   j" (Ar6    Aj@  ("" Aq@@  -  E\r  Aj" Aq\r @  "Aj! A ( "k rAxqAxF\r @ " Aj!  -  \r    kAj""  @    ü\n    A \\ A¤ã A 6 A ã A6 A¤ã A¨ã ( 6 A¨ã A ã 6 A¬ã A6 A°ã A 6 A°ã A¨ã ( 6 A¨ã A¬ã 6 ¾! A\n1049656039 A -1 AÀunknown AÀ5googlefile:/google_src/files/1049656039/depot/google3 AÀbuild-secure-info:source-uri AÀ1 Aàemscripten-wasm32 AàDec 21 2026 00:15:19 A//depot/google3 A$bf1ae000-2780-496b-b5fd-73ec7e887e8b A!mrbex-enqueue-targets@look19.prod.google.com:/google/src/cloud/buildrabbit-username/buildrabbit-client/google3 A%libink.so_20261221_0014_RC00 A)&//third_party/ink/kmp:ink_kmp_wasm_bin A-\n1797840919 A -8Blaze, release blaze-2026.12.15-1 (mainline @1044468706) A 1Kblaze-out/wasm-opt-ST-2b07e53c9e6a/bin/third_party/ink/kmp/ink_kmp_wasm_bin A 51 AÀ5plain Aà5\n1049656039 A6none A 6none AÀ6none Aà60 A70 A 7rbex-enqueue-targets A ;look19.prod.google.com A ?A/google/src/cloud/buildrabbit-username/buildrabbit-client/google3 A Ã $çz>    ÿÿÿÿ   à(k           çz> AÐÃ *Built on Dec 21 2026 00:15:19 (1797840919) AÐÇ Xchangelist 1049656039 with baseline 1049656039 in a mint client based on //depot/google3 AÐÏ Àemscripten::clamped_memory_view unsigned short unsigned int float AngleNative_normalizedAboutZeroRadians AngleNative_normalizedRadians AngleNative_normalizedAboutZeroDegrees AngleNative_normalizedDegrees %s:%d: %s unsigned char third_party/emscripten/stable/system/lib/libcxxabi/src/private_typeinfo.cpp bool unsigned long long unsigned long std::wstring std::string std::u16string std::u32string double void catching a class without an object? emscripten::memory_view<short> emscripten::memory_view<unsigned short> emscripten::memory_view<int> emscripten::memory_view<unsigned int> emscripten::memory_view<float> emscripten::memory_view<uint8_t> emscripten::memory_view<int8_t> emscripten::memory_view<uint16_t> emscripten::memory_view<int16_t> emscripten::memory_view<uint64_t> emscripten::memory_view<int64_t> emscripten::memory_view<uint32_t> emscripten::memory_view<int32_t> emscripten::memory_view<char> emscripten::memory_view<unsigned char> emscripten::memory_view<signed char> emscripten::memory_view<long> emscripten::memory_view<unsigned long> emscripten::memory_view<double>  à0  à0  fpf  1  $,  N10emscripten3valE   1  @,  NSt3__212basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEE   1  ,  NSt3__212basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEE   1  Ð,  NSt3__212basic_stringIDsNS_11char_traitsIDsEENS_9allocatorIDsEEEE    1  -  NSt3__212basic_stringIDiNS_11char_traitsIDiEENS_9allocatorIDiEEEE    1  h-  N10emscripten11memory_viewIcEE   1  -  N10emscripten11memory_viewIaEE   1  ¸-  N10emscripten11memory_viewIhEE   1  à-  N10emscripten11memory_viewIsEE   1  .  N10emscripten11memory_viewItEE   1  0.  N10emscripten11memory_viewIiEE   1  X.  N10emscripten11memory_viewIjEE   1  .  N10emscripten11memory_viewIlEE   1  ¨.  N10emscripten11memory_viewImEE   1  Ð.  N10emscripten11memory_viewIxEE   1  ø.  N10emscripten11memory_viewIyEE   1   /  N10emscripten11memory_viewIfEE   1  H/  N10emscripten11memory_viewIdEE   1  p/  N10emscripten19clamped_memory_viewE (1   /  |1  N10__cxxabiv116__shim_type_infoE    (1  Ð/  /  N10__cxxabiv117__class_type_infoE       0     	   \n         (1  0  /  N10__cxxabiv123__fundamental_type_infoE ü/  L0  v   ü/  X0  b   ü/  d0  c   ü/  p0  h   ü/  |0  a   ü/  0  s   ü/  0  t   ü/   0  i   ü/  ¬0  j   ü/  ¸0  l   ü/  Ä0  m   ü/  Ð0  x   ü/  Ü0  y   ü/  è0  f   ü/  ô0  d       Ä/     \r   \n                      H1        \n                  (1  T1  Ä/  N10__cxxabiv120__si_class_type_infoE     1  1  St9type_info Aã °3 Aã ftf01', 16104);
 }
 
 function getBinarySync(file) {
@@ -314,7 +308,6 @@ function createWasm() {
     updateMemoryViews();
     return wasmExports;
   }
-  // Prefer streaming instantiation if available.
   var info = getWasmImports();
   // User shell pages can write their own Module.instantiateWasm = function(imports, successCallback) callback
   // to manually instantiate the Wasm module themselves. This allows pages to
@@ -325,15 +318,16 @@ function createWasm() {
   var instantiateWasm = Module["instantiateWasm"];
   if (instantiateWasm) {
     return new Promise(resolve => {
-      instantiateWasm(info, inst => resolve(receiveInstance(inst)));
+      instantiateWasm(info, (inst, mod) => {
+        wasmModule = mod;
+        resolve(receiveInstance(inst));
+      });
     });
   }
   wasmBinaryFile ??= findWasmBinary();
-  var result = instantiateSync(wasmBinaryFile, info);
-  // TODO: Due to Closure regression https://github.com/google/closure-compiler/issues/3193,
-  // the above line no longer optimizes out down to the following line.
-  // When the regression is fixed, we can remove this if/else.
-  return receiveInstance(result[0]);
+  const [inst, mod] = instantiateSync(wasmBinaryFile, info);
+  wasmModule = mod;
+  return receiveInstance(inst);
 }
 
 // end include: preamble.js
@@ -367,7 +361,7 @@ var stackSave = () => _emscripten_stack_get_current();
 
 var __abort_js = () => abort("");
 
-var __embind_register_bigint = (primitiveType, name, size, minRange, maxRange) => {};
+var __embind_register_bigint = (typeID, name, size, minRange, maxRange) => {};
 
 /** @type {!Uint8Array} */ var HEAPU8;
 
@@ -384,8 +378,6 @@ var awaitingDependencies = {};
 
 var registeredTypes = {};
 
-var typeDependencies = {};
-
 class BindingError extends Error {
   constructor(message) {
     super(message);
@@ -397,34 +389,36 @@ var throwBindingError = message => {
   throw new BindingError(message);
 };
 
-/** @param {Object=} options */ function sharedRegisterType(rawType, registeredInstance, options = {}) {
+var typeDependencies = {};
+
+/** @param {Object=} options */ function sharedRegisterType(typeID, registeredInstance, options = {}) {
   var name = registeredInstance.name;
-  if (!rawType) {
+  if (!typeID) {
     throwBindingError(`type "${name}" must have a positive integer typeid pointer`);
   }
-  if (registeredTypes.hasOwnProperty(rawType)) {
+  if (registeredTypes[typeID]) {
     if (options.ignoreDuplicateRegistrations) {
       return;
     } else {
       throwBindingError(`Cannot register type '${name}' twice`);
     }
   }
-  registeredTypes[rawType] = registeredInstance;
-  delete typeDependencies[rawType];
-  if (awaitingDependencies.hasOwnProperty(rawType)) {
-    var callbacks = awaitingDependencies[rawType];
-    delete awaitingDependencies[rawType];
+  registeredTypes[typeID] = registeredInstance;
+  delete typeDependencies[typeID];
+  if (awaitingDependencies[typeID]) {
+    var callbacks = awaitingDependencies[typeID];
+    delete awaitingDependencies[typeID];
     callbacks.forEach(cb => cb());
   }
 }
 
-/** @param {Object=} options */ function registerType(rawType, registeredInstance, options = {}) {
-  return sharedRegisterType(rawType, registeredInstance, options);
+/** @param {Object=} options */ function registerType(typeID, registeredInstance, options = {}) {
+  return sharedRegisterType(typeID, registeredInstance, options);
 }
 
-/** @suppress {globalThis} */ var __embind_register_bool = (rawType, name, trueValue, falseValue) => {
+/** @suppress {globalThis} */ var __embind_register_bool = (typeID, name, trueValue, falseValue) => {
   name = AsciiToString(name);
-  registerType(rawType, {
+  registerType(typeID, {
     name,
     fromWireType: function(wt) {
       // ambiguous emscripten ABI: sometimes return values are
@@ -436,22 +430,13 @@ var throwBindingError = message => {
     },
     readValueFromPointer: function(pointer) {
       return this.fromWireType(HEAPU8[pointer]);
-    },
-    destructorFunction: null
+    }
   });
 };
 
 var emval_freelist = [];
 
 var emval_handles = [ 0, 1, , 1, null, 1, true, 1, false, 1 ];
-
-var __emval_decref = handle => {
-  if (handle > 9 && 0 === --emval_handles[handle + 1]) {
-    var value = emval_handles[handle];
-    emval_handles[handle] = undefined;
-    emval_freelist.push(handle);
-  }
-};
 
 var Emval = {
   toValue: handle => {
@@ -491,6 +476,16 @@ var Emval = {
   return this.fromWireType(HEAPU32[((pointer) >> 2)]);
 }
 
+const EMVAL_LAST_RESERVED_HANDLE = 9;
+
+var __emval_decref = handle => {
+  if (handle > EMVAL_LAST_RESERVED_HANDLE && 0 === --emval_handles[handle + 1]) {
+    var value = emval_handles[handle];
+    emval_handles[handle] = undefined;
+    emval_freelist.push(handle);
+  }
+};
+
 var EmValType = {
   name: "emscripten::val",
   fromWireType: handle => {
@@ -499,11 +494,10 @@ var EmValType = {
     return rv;
   },
   toWireType: (destructors, value) => Emval.toHandle(value),
-  readValueFromPointer: readPointer,
-  destructorFunction: null
+  readValueFromPointer: readPointer
 };
 
-var __embind_register_emval = rawType => registerType(rawType, EmValType);
+var __embind_register_emval = typeID => registerType(typeID, EmValType);
 
 /** @type {!Float32Array} */ var HEAPF32;
 
@@ -526,16 +520,25 @@ var floatReadValueFromPointer = (name, width) => {
   }
 };
 
-var __embind_register_float = (rawType, name, size) => {
+var __embind_register_float = (typeID, name, size) => {
   name = AsciiToString(name);
-  registerType(rawType, {
+  registerType(typeID, {
     name,
     fromWireType: value => value,
     toWireType: (destructors, value) => value,
-    readValueFromPointer: floatReadValueFromPointer(name, size),
-    destructorFunction: null
+    readValueFromPointer: floatReadValueFromPointer(name, size)
   });
 };
+
+function argsUseStackAlloc(argTypes) {
+  // Skip return value at index 0 - only arguments stack-allocate.
+  for (var i = 1; i < argTypes.length; ++i) {
+    if (argTypes[i] !== null && argTypes[i].argStackAlloc) {
+      return true;
+    }
+  }
+  return false;
+}
 
 var createNamedFunction = (name, func) => Object.defineProperty(func, "name", {
   value: name
@@ -549,21 +552,21 @@ var runDestructors = destructors => {
   }
 };
 
+var invokerFunctions = {
+  "ftfn1": function anonymous(humanName, throwBindingError, invoker, fn, runDestructors, fromRetWire, toClassParamWire, toArg0Wire) {
+    return function(arg0) {
+      var arg0Wired = toArg0Wire(null, arg0);
+      var rv = invoker(fn, arg0Wired);
+      var ret = fromRetWire(rv);
+      return ret;
+    };
+  }
+};
+
 function usesDestructorStack(argTypes) {
   // Skip return value at index 0 - it's not deleted here.
   for (var i = 1; i < argTypes.length; ++i) {
-    // The type does not define a destructor function - must use dynamic stack
-    if (argTypes[i] !== null && argTypes[i].destructorFunction === undefined) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function argsUseStackAlloc(argTypes) {
-  // Skip return value at index 0 - only arguments stack-allocate.
-  for (var i = 1; i < argTypes.length; ++i) {
-    if (argTypes[i] !== null && argTypes[i].argStackAlloc) {
+    if (argTypes[i]?.usesDestructor) {
       return true;
     }
   }
@@ -591,7 +594,6 @@ function craftInvokerFunction(humanName, argTypes, classType, cppInvokerFunc, cp
   //       return FUNCTION_TABLE[fn];
   //    }
   // Determine if we need to use a dynamic stack to store the destructors for the function parameters.
-  // TODO: Remove this completely once all function invokers are being dynamically generated.
   var needsDestructorStack = usesDestructorStack(argTypes);
   // Stack-allocating trivial value types get a stackSave/stackRestore
   // bracket around the call; see createJsInvoker for the async carve-outs.
@@ -602,129 +604,25 @@ function craftInvokerFunction(humanName, argTypes, classType, cppInvokerFunc, cp
   }
   var returns = !argTypes[0].isVoid;
   var expectedArgCount = argCount - 2;
-  var argsWired = new Array(expectedArgCount);
-  var invokerFuncArgs = [];
-  var destructors = [];
-  var invokerFn = function(...args) {
-    destructors.length = 0;
-    var sp;
-    if (useStackFrame) {
-      sp = stackSave();
-    }
-    var thisWired;
-    var rv;
-    // The frame must be released on every completion, including a throwing
-    // argument conversion or callee: a skipped stackRestore permanently
-    // leaks wasm stack.
-    try {
-      invokerFuncArgs.length = isClassMethodFunc ? 2 : 1;
-      invokerFuncArgs[0] = cppTargetFunc;
-      if (isClassMethodFunc) {
-        thisWired = argTypes[1].toWireType(destructors, this);
-        invokerFuncArgs[1] = thisWired;
-      }
-      for (var i = 0; i < expectedArgCount; ++i) {
-        var argType = argTypes[i + 2];
-        // Stack-allocating types take the stack path only under a frame; a
-        // null destructors argument is that contract.
-        argsWired[i] = argType.toWireType(useStackFrame && argType.argStackAlloc ? null : destructors, args[i]);
-        invokerFuncArgs.push(argsWired[i]);
-      }
-      rv = cppInvokerFunc(...invokerFuncArgs);
-    } finally {
-      if (useStackFrame) {
-        stackRestore(sp);
-      }
-    }
-    function onDone(rv) {
-      if (needsDestructorStack) {
-        runDestructors(destructors);
-      } else {
-        for (var i = isClassMethodFunc ? 1 : 2; i < argTypes.length; i++) {
-          var param = i === 1 ? thisWired : argsWired[i - 2];
-          if (argTypes[i].destructorFunction !== null) {
-            argTypes[i].destructorFunction(param);
-          }
-        }
-      }
-      if (returns) {
-        return argTypes[0].fromWireType(rv);
-      }
-    }
-    return onDone(rv);
-  };
+  // Build the arguments that will be passed into the closure around the invoker
+  // function.
+  var retType = argTypes[0];
+  var instType = argTypes[1];
+  var closureArgs = [ humanName, throwBindingError, cppInvokerFunc, cppTargetFunc, runDestructors, retType.fromWireType.bind(retType), instType?.toWireType.bind(instType) ];
+  if (useStackFrame) {
+    // Must mirror the `args1.push('stackSave', 'stackRestore')` in createJsInvoker.
+    closureArgs.push(stackSave, stackRestore);
+  }
+  for (var i = 2; i < argCount; ++i) {
+    var argType = argTypes[i];
+    closureArgs.push(argType.toWireType.bind(argType));
+  }
+  var cleanupMode = useStackFrame ? "s" : (needsDestructorStack ? "d" : "n");
+  var signature = `${isClassMethodFunc ? "t" : "f"}${returns ? "t" : "f"}${isAsync ? "t" : "f"}${cleanupMode}${expectedArgCount}`;
+  var invokerFactory = invokerFunctions[signature];
+  var invokerFn = invokerFactory(...closureArgs);
   return createNamedFunction(humanName, invokerFn);
 }
-
-var ensureOverloadTable = (proto, methodName, humanName) => {
-  if (undefined === proto[methodName].overloadTable) {
-    var prevFunc = proto[methodName];
-    // Inject an overload resolver function that routes to the appropriate overload based on the number of arguments.
-    proto[methodName] = function(...args) {
-      // TODO This check can be removed in -O3 level "unsafe" optimizations.
-      if (!proto[methodName].overloadTable.hasOwnProperty(args.length)) {
-        throwBindingError(`Function '${humanName}' called with an invalid number of arguments (${args.length}) - expects one of (${proto[methodName].overloadTable})!`);
-      }
-      return proto[methodName].overloadTable[args.length].apply(this, args);
-    };
-    // Move the previous function into the overload table.
-    proto[methodName].overloadTable = [];
-    proto[methodName].overloadTable[prevFunc.argCount] = prevFunc;
-  }
-};
-
-/** @param {number=} numArguments */ var exposePublicSymbol = (name, value, numArguments) => {
-  if (Module.hasOwnProperty(name)) {
-    if (undefined === numArguments || (undefined !== Module[name].overloadTable && undefined !== Module[name].overloadTable[numArguments])) {
-      throwBindingError(`Cannot register public name '${name}' twice`);
-    }
-    // We are exposing a function with the same name as an existing function. Create an overload table and a function selector
-    // that routes between the two.
-    ensureOverloadTable(Module, name, name);
-    if (Module[name].overloadTable.hasOwnProperty(numArguments)) {
-      throwBindingError(`Cannot register multiple overloads of a function with the same number of arguments (${numArguments})!`);
-    }
-    // Add the new function into the overload table.
-    Module[name].overloadTable[numArguments] = value;
-  } else {
-    Module[name] = value;
-    Module[name].argCount = numArguments;
-  }
-};
-
-var heap32VectorToArray = (count, firstElement) => {
-  var array = [];
-  for (var i = 0; i < count; i++) {
-    // TODO(https://github.com/emscripten-core/emscripten/issues/17310):
-    // Find a way to hoist the `>> 2` or `>> 3` out of this loop.
-    array.push(HEAPU32[(((firstElement) + (i * 4)) >> 2)]);
-  }
-  return array;
-};
-
-class InternalError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "InternalError";
-  }
-}
-
-var throwInternalError = message => {
-  throw new InternalError(message);
-};
-
-/** @param {number=} numArguments */ var replacePublicSymbol = (name, value, numArguments) => {
-  if (!Module.hasOwnProperty(name)) {
-    throwInternalError("Replacing nonexistent public symbol");
-  }
-  // If there's an overload table for this symbol, replace the symbol in the overload table instead.
-  if (undefined !== Module[name].overloadTable && undefined !== numArguments) {
-    Module[name].overloadTable[numArguments] = value;
-  } else {
-    Module[name] = value;
-    Module[name].argCount = numArguments;
-  }
-};
 
 var dynCalls = {};
 
@@ -763,16 +661,95 @@ var embind__requireFunction = (signature, rawFunction, isAsync = false) => {
     return rtn;
   }
   var fp = makeDynCaller();
-  if (typeof fp != "function") {
+  if (typeof fp !== "function") {
     throwBindingError(`unknown function pointer with signature ${signature}: ${rawFunction}`);
   }
   return fp;
 };
 
+var ensureOverloadTable = (proto, methodName, humanName) => {
+  if (undefined === proto[methodName].overloadTable) {
+    var prevFunc = proto[methodName];
+    // Inject an overload resolver function that routes to the appropriate overload based on the number of arguments.
+    proto[methodName] = function(...args) {
+      // TODO This check can be removed in -O3 level "unsafe" optimizations.
+      if (!proto[methodName].overloadTable[args.length]) {
+        throwBindingError(`Function '${humanName}' called with an invalid number of arguments (${args.length}) - expects one of (${proto[methodName].overloadTable})!`);
+      }
+      return proto[methodName].overloadTable[args.length].apply(this, args);
+    };
+    // Move the previous function into the overload table.
+    proto[methodName].overloadTable = [];
+    proto[methodName].overloadTable[prevFunc.argCount] = prevFunc;
+  }
+};
+
+/** @type {function(?, ?): boolean} */ var hasOwn = Object.hasOwn;
+
+/** @param {number=} numArguments */ var exposePublicSymbol = (name, value, numArguments) => {
+  if (hasOwn(Module, name)) {
+    if (undefined === numArguments || (undefined !== Module[name].overloadTable && undefined !== Module[name].overloadTable[numArguments])) {
+      throwBindingError(`Cannot register public name '${name}' twice`);
+    }
+    // We are exposing a function with the same name as an existing function. Create an overload table and a function selector
+    // that routes between the two.
+    ensureOverloadTable(Module, name, name);
+    if (Module[name].overloadTable[numArguments]) {
+      throwBindingError(`Cannot register multiple overloads of a function with the same number of arguments (${numArguments})!`);
+    }
+    // Add the new function into the overload table.
+    Module[name].overloadTable[numArguments] = value;
+  } else {
+    Module[name] = value;
+    Module[name].argCount = numArguments;
+  }
+};
+
+var getFunctionName = signature => {
+  signature = signature.trim();
+  const argsIndex = signature.indexOf("(");
+  if (argsIndex === -1) return signature;
+  return signature.slice(0, argsIndex);
+};
+
+var heap32VectorToArray = (count, firstElement) => {
+  var array = [];
+  for (var i = 0; i < count; i++) {
+    // TODO(https://github.com/emscripten-core/emscripten/issues/17310):
+    // Find a way to hoist the `>> 2` or `>> 3` out of this loop.
+    array.push(HEAPU32[(((firstElement) + (i * 4)) >> 2)]);
+  }
+  return array;
+};
+
+class InternalError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "InternalError";
+  }
+}
+
+var throwInternalError = message => {
+  throw new InternalError(message);
+};
+
+/** @param {number=} numArguments */ var replacePublicSymbol = (name, value, numArguments) => {
+  if (!hasOwn(Module, name)) {
+    throwInternalError("Replacing nonexistent public symbol");
+  }
+  // If there's an overload table for this symbol, replace the symbol in the overload table instead.
+  if (undefined !== Module[name].overloadTable && undefined !== numArguments) {
+    Module[name].overloadTable[numArguments] = value;
+  } else {
+    Module[name] = value;
+    Module[name].argCount = numArguments;
+  }
+};
+
 class UnboundTypeError extends Error {}
 
-var getTypeName = type => {
-  var ptr = ___getTypeName(type);
+var getTypeName = typeID => {
+  var ptr = ___getTypeName(typeID);
   var rv = AsciiToString(ptr);
   _free(ptr);
   return rv;
@@ -814,14 +791,11 @@ var whenDependentTypesAreResolved = (myTypes, dependentTypes, getTypeConverters)
   var unregisteredTypes = [];
   var registered = 0;
   for (let [i, dt] of dependentTypes.entries()) {
-    if (registeredTypes.hasOwnProperty(dt)) {
+    if (registeredTypes[dt]) {
       typeConverters[i] = registeredTypes[dt];
     } else {
       unregisteredTypes.push(dt);
-      if (!awaitingDependencies.hasOwnProperty(dt)) {
-        awaitingDependencies[dt] = [];
-      }
-      awaitingDependencies[dt].push(() => {
+      (awaitingDependencies[dt] ??= []).push(() => {
         typeConverters[i] = registeredTypes[dt];
         ++registered;
         if (registered === unregisteredTypes.length) {
@@ -835,22 +809,15 @@ var whenDependentTypesAreResolved = (myTypes, dependentTypes, getTypeConverters)
   }
 };
 
-var getFunctionName = signature => {
-  signature = signature.trim();
-  const argsIndex = signature.indexOf("(");
-  if (argsIndex === -1) return signature;
-  return signature.slice(0, argsIndex);
-};
-
 var __embind_register_function = (name, argCount, rawArgTypesAddr, signature, rawInvoker, fn, isAsync, isNonnullReturn) => {
-  var argTypes = heap32VectorToArray(argCount, rawArgTypesAddr);
+  var argTypeIDs = heap32VectorToArray(argCount, rawArgTypesAddr);
   name = AsciiToString(name);
   name = getFunctionName(name);
   rawInvoker = embind__requireFunction(signature, rawInvoker, isAsync);
   exposePublicSymbol(name, function() {
-    throwUnboundTypeError(`Cannot call ${name} due to unbound types`, argTypes);
+    throwUnboundTypeError(`Cannot call ${name} due to unbound types`, argTypeIDs);
   }, argCount - 1);
-  whenDependentTypesAreResolved([], argTypes, argTypes => {
+  whenDependentTypesAreResolved([], argTypeIDs, argTypes => {
     var invokerArgsArray = [ argTypes[0], null ].concat(argTypes.slice(1));
     replacePublicSymbol(name, craftInvokerFunction(name, invokerArgsArray, null, rawInvoker, fn, isAsync), argCount - 1);
     return [];
@@ -859,9 +826,9 @@ var __embind_register_function = (name, argCount, rawArgTypesAddr, signature, ra
 
 /** @type {!Int16Array} */ var HEAP16;
 
-/** @type {!Uint16Array} */ var HEAPU16;
-
 /** @type {!Int32Array} */ var HEAP32;
+
+/** @type {!Uint16Array} */ var HEAPU16;
 
 var integerReadValueFromPointer = (name, width, signed) => {
   // integers are quite common, so generate very specialized functions
@@ -880,7 +847,7 @@ var integerReadValueFromPointer = (name, width, signed) => {
   }
 };
 
-/** @suppress {globalThis} */ var __embind_register_integer = (primitiveType, name, size, minRange, maxRange) => {
+/** @suppress {globalThis} */ var __embind_register_integer = (typeID, name, size, minRange, maxRange) => {
   name = AsciiToString(name);
   const isUnsignedType = minRange === 0;
   let fromWireType = value => value;
@@ -889,17 +856,16 @@ var integerReadValueFromPointer = (name, width, signed) => {
     fromWireType = value => (value << bitshift) >>> bitshift;
     maxRange = fromWireType(maxRange);
   }
-  registerType(primitiveType, {
+  registerType(typeID, {
     name,
     fromWireType,
     toWireType: (destructors, value) => value,
-    readValueFromPointer: integerReadValueFromPointer(name, size, minRange !== 0),
-    destructorFunction: null
+    readValueFromPointer: integerReadValueFromPointer(name, size, minRange !== 0)
   });
 };
 
-var __embind_register_memory_view = (rawType, dataTypeIndex, name) => {
-  var typeMapping = [ Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array ];
+var __embind_register_memory_view = (typeID, dataTypeIndex, name) => {
+  var typeMapping = [ Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array, Uint8ClampedArray ];
   var TA = typeMapping[dataTypeIndex];
   function decodeMemoryView(handle) {
     var size = HEAPU32[((handle) >> 2)];
@@ -907,13 +873,71 @@ var __embind_register_memory_view = (rawType, dataTypeIndex, name) => {
     return new TA(HEAP8.buffer, data, size);
   }
   name = AsciiToString(name);
-  registerType(rawType, {
+  registerType(typeID, {
     name,
     fromWireType: decodeMemoryView,
     readValueFromPointer: decodeMemoryView
   }, {
     ignoreDuplicateRegistrations: true
   });
+};
+
+var UTF8Decoder = new TextDecoder;
+
+/**
+   * heapOrArray is either a regular array, or a JavaScript typed array view.
+   * @param {number} idx
+   * @param {number=} maxBytesToRead
+   * @param {boolean=} ignoreNul
+   * @return {number}
+   */ var findStringEnd = (heapOrArray, idx, maxBytesToRead, ignoreNul) => {
+  var maxIdx = idx + maxBytesToRead;
+  if (ignoreNul) return maxIdx;
+  // TextDecoder needs to know the byte length in advance, it doesn't stop on
+  // null terminator by itself.
+  // As a tiny code save trick, compare idx against maxIdx using a negation,
+  // so that maxBytesToRead=undefined/NaN means Infinity.
+  while (heapOrArray[idx] && !(idx >= maxIdx)) ++idx;
+  return idx;
+};
+
+/**
+   * Given a pointer 'ptr' to a null-terminated UTF8-encoded string in the
+   * emscripten HEAP, returns a copy of that string as a Javascript String object.
+   *
+   * @param {number} ptr
+   * @param {number=} maxBytesToRead - An optional length that specifies the
+   *   maximum number of bytes to read. You can omit this parameter to scan the
+   *   string until the first 0 byte. If maxBytesToRead is passed, and the string
+   *   at [ptr, ptr+maxBytesToReadr[ contains a null byte in the middle, then the
+   *   string will cut short at that byte index.
+   * @param {boolean=} ignoreNul - If true, the function will not stop on a NUL character.
+   * @return {string}
+   */ var UTF8ToString = (ptr, maxBytesToRead, ignoreNul) => {
+  if (!ptr) return "";
+  var end = findStringEnd(HEAPU8, ptr, maxBytesToRead, ignoreNul);
+  var rtn = UTF8Decoder.decode(HEAPU8.subarray(ptr, end));
+  return rtn;
+};
+
+var lengthBytesUTF8 = str => {
+  var len = 0;
+  for (var i = 0; i < str.length; ++i) {
+    var u = str.codePointAt(i);
+    if (u <= 127) {
+      len++;
+    } else if (u <= 2047) {
+      len += 2;
+    } else if (u <= 65535) {
+      len += 3;
+    } else {
+      len += 4;
+      // Gotcha: if codePoint is over 0xFFFF, it is represented as a surrogate pair in UTF-16.
+      // We need to manually skip over the second code unit for correct iteration.
+      i++;
+    }
+  }
+  return len;
 };
 
 var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
@@ -958,70 +982,10 @@ var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
 
 var stringToUTF8 = (str, outPtr, maxBytesToWrite) => stringToUTF8Array(str, HEAPU8, outPtr, maxBytesToWrite);
 
-var lengthBytesUTF8 = str => {
-  var len = 0;
-  for (var i = 0; i < str.length; ++i) {
-    // Gotcha: charCodeAt returns a 16-bit word that is a UTF-16 encoded code
-    // unit, not a Unicode code point of the character! So decode
-    // UTF16->UTF32->UTF8.
-    // See http://unicode.org/faq/utf_bom.html#utf16-3
-    var c = str.charCodeAt(i);
-    // possibly a lead surrogate
-    if (c <= 127) {
-      len++;
-    } else if (c <= 2047) {
-      len += 2;
-    } else if (c >= 55296 && c <= 57343) {
-      len += 4;
-      ++i;
-    } else {
-      len += 3;
-    }
-  }
-  return len;
-};
-
-var UTF8Decoder = new TextDecoder;
-
-/**
-   * heapOrArray is either a regular array, or a JavaScript typed array view.
-   * @param {number} idx
-   * @param {number=} maxBytesToRead
-   * @param {boolean=} ignoreNul
-   * @return {number}
-   */ var findStringEnd = (heapOrArray, idx, maxBytesToRead, ignoreNul) => {
-  var maxIdx = idx + maxBytesToRead;
-  if (ignoreNul) return maxIdx;
-  // TextDecoder needs to know the byte length in advance, it doesn't stop on
-  // null terminator by itself.
-  // As a tiny code save trick, compare idx against maxIdx using a negation,
-  // so that maxBytesToRead=undefined/NaN means Infinity.
-  while (heapOrArray[idx] && !(idx >= maxIdx)) ++idx;
-  return idx;
-};
-
-/**
-   * Given a pointer 'ptr' to a null-terminated UTF8-encoded string in the
-   * emscripten HEAP, returns a copy of that string as a Javascript String object.
-   *
-   * @param {number} ptr
-   * @param {number=} maxBytesToRead - An optional length that specifies the
-   *   maximum number of bytes to read. You can omit this parameter to scan the
-   *   string until the first 0 byte. If maxBytesToRead is passed, and the string
-   *   at [ptr, ptr+maxBytesToReadr[ contains a null byte in the middle, then the
-   *   string will cut short at that byte index.
-   * @param {boolean=} ignoreNul - If true, the function will not stop on a NUL character.
-   * @return {string}
-   */ var UTF8ToString = (ptr, maxBytesToRead, ignoreNul) => {
-  if (!ptr) return "";
-  var end = findStringEnd(HEAPU8, ptr, maxBytesToRead, ignoreNul);
-  return UTF8Decoder.decode(HEAPU8.subarray(ptr, end));
-};
-
-var __embind_register_std_string = (rawType, name) => {
+var __embind_register_std_string = (typeID, name) => {
   name = AsciiToString(name);
-  var stdStringIsUTF8 = true;
-  registerType(rawType, {
+  const stdStringIsUTF8 = true;
+  registerType(typeID, {
     name,
     // For some method names we use string keys here since they are part of
     // the public/external API and/or used by the runtime-generated code.
@@ -1045,7 +1009,7 @@ var __embind_register_std_string = (rawType, name) => {
         value = new Uint8Array(value);
       }
       var length;
-      var valueIsOfTypeString = (typeof value == "string");
+      var valueIsOfTypeString = (typeof value === "string");
       // We accept `string` or array views with single byte elements
       if (!(valueIsOfTypeString || (ArrayBuffer.isView(value) && value.BYTES_PER_ELEMENT == 1))) {
         throwBindingError("Cannot pass non-string to std::string");
@@ -1075,15 +1039,9 @@ var __embind_register_std_string = (rawType, name) => {
       } else {
         HEAPU8.set(value, ptr);
       }
-      if (destructors !== null) {
-        destructors.push(_free, base);
-      }
       return base;
     },
-    readValueFromPointer: readPointer,
-    destructorFunction(ptr) {
-      _free(ptr);
-    }
+    readValueFromPointer: readPointer
   });
 };
 
@@ -1091,8 +1049,37 @@ var UTF16Decoder = new TextDecoder("utf-16le");
 
 var UTF16ToString = (ptr, maxBytesToRead, ignoreNul) => {
   var idx = ((ptr) >> 1);
-  var endIdx = findStringEnd(HEAPU16, idx, maxBytesToRead / 2, ignoreNul);
+  var endIdx = findStringEnd(HEAPU16, idx, Math.floor(maxBytesToRead / 2), ignoreNul);
   return UTF16Decoder.decode(HEAPU16.subarray(idx, endIdx));
+};
+
+var UTF32ToString = (ptr, maxBytesToRead, ignoreNul) => {
+  var str = "";
+  var startIdx = ((ptr) >> 2);
+  // If maxBytesToRead is not passed explicitly, it will be undefined, and this
+  // will always evaluate to true. This saves on code size.
+  for (var i = 0; !(i * 4 + 4 > maxBytesToRead); i++) {
+    var utf32 = HEAPU32[startIdx + i];
+    if (!utf32 && !ignoreNul) break;
+    str += String.fromCodePoint(utf32);
+  }
+  return str;
+};
+
+var lengthBytesUTF16 = str => str.length * 2;
+
+var lengthBytesUTF32 = str => {
+  var len = 0;
+  for (var i = 0; i < str.length; ++i) {
+    var codePoint = str.codePointAt(i);
+    // Gotcha: if codePoint is over 0xFFFF, it is represented as a surrogate pair in UTF-16.
+    // We need to manually skip over the second code unit for correct iteration.
+    if (codePoint > 65535) {
+      i++;
+    }
+    len += 4;
+  }
+  return len;
 };
 
 var stringToUTF16 = (str, outPtr, maxBytesToWrite = 2147483647) => {
@@ -1100,7 +1087,7 @@ var stringToUTF16 = (str, outPtr, maxBytesToWrite = 2147483647) => {
   maxBytesToWrite -= 2;
   // Null terminator.
   var startPtr = outPtr;
-  var numCharsToWrite = (maxBytesToWrite < str.length * 2) ? (maxBytesToWrite / 2) : str.length;
+  var numCharsToWrite = (maxBytesToWrite < str.length * 2) ? Math.floor(maxBytesToWrite / 2) : str.length;
   for (var i = 0; i < numCharsToWrite; ++i) {
     // charCodeAt returns a UTF-16 encoded code unit, so it can be directly written to the HEAP.
     var codeUnit = str.charCodeAt(i);
@@ -1111,21 +1098,6 @@ var stringToUTF16 = (str, outPtr, maxBytesToWrite = 2147483647) => {
   // Null-terminate the pointer to the HEAP.
   HEAP16[((outPtr) >> 1)] = 0;
   return outPtr - startPtr;
-};
-
-var lengthBytesUTF16 = str => str.length * 2;
-
-var UTF32ToString = (ptr, maxBytesToRead, ignoreNul) => {
-  var str = "";
-  var startIdx = ((ptr) >> 2);
-  // If maxBytesToRead is not passed explicitly, it will be undefined, and this
-  // will always evaluate to true. This saves on code size.
-  for (var i = 0; !(i >= maxBytesToRead / 4); i++) {
-    var utf32 = HEAPU32[startIdx + i];
-    if (!utf32 && !ignoreNul) break;
-    str += String.fromCodePoint(utf32);
-  }
-  return str;
 };
 
 var stringToUTF32 = (str, outPtr, maxBytesToWrite = 2147483647) => {
@@ -1148,21 +1120,7 @@ var stringToUTF32 = (str, outPtr, maxBytesToWrite = 2147483647) => {
   return outPtr - startPtr;
 };
 
-var lengthBytesUTF32 = str => {
-  var len = 0;
-  for (var i = 0; i < str.length; ++i) {
-    var codePoint = str.codePointAt(i);
-    // Gotcha: if codePoint is over 0xFFFF, it is represented as a surrogate pair in UTF-16.
-    // We need to manually skip over the second code unit for correct iteration.
-    if (codePoint > 65535) {
-      i++;
-    }
-    len += 4;
-  }
-  return len;
-};
-
-var __embind_register_std_wstring = (rawType, charSize, name) => {
+var __embind_register_std_wstring = (typeID, charSize, name) => {
   name = AsciiToString(name);
   var decodeString, encodeString, lengthBytesUTF;
   if (charSize === 2) {
@@ -1174,7 +1132,7 @@ var __embind_register_std_wstring = (rawType, charSize, name) => {
     encodeString = stringToUTF32;
     lengthBytesUTF = lengthBytesUTF32;
   }
-  registerType(rawType, {
+  registerType(typeID, {
     name,
     fromWireType: value => {
       // Code mostly taken from _embind_register_std_string fromWireType
@@ -1184,7 +1142,7 @@ var __embind_register_std_wstring = (rawType, charSize, name) => {
       return str;
     },
     toWireType: (destructors, value) => {
-      if (!(typeof value == "string")) {
+      if (!(typeof value === "string")) {
         throwBindingError(`Cannot pass non-string to C++ string type ${name}`);
       }
       // assumes POINTER_SIZE alignment
@@ -1192,21 +1150,15 @@ var __embind_register_std_wstring = (rawType, charSize, name) => {
       var ptr = _malloc(4 + length + charSize);
       HEAPU32[((ptr) >> 2)] = length / charSize;
       encodeString(value, ptr + 4, length + charSize);
-      if (destructors !== null) {
-        destructors.push(_free, ptr);
-      }
       return ptr;
     },
-    readValueFromPointer: readPointer,
-    destructorFunction(ptr) {
-      _free(ptr);
-    }
+    readValueFromPointer: readPointer
   });
 };
 
-var __embind_register_void = (rawType, name) => {
+var __embind_register_void = (typeID, name) => {
   name = AsciiToString(name);
-  registerType(rawType, {
+  registerType(typeID, {
     isVoid: true,
     // void return values can be optimized out sometimes
     name,
@@ -1216,13 +1168,13 @@ var __embind_register_void = (rawType, name) => {
   });
 };
 
+var alignMemory = (size, alignment) => Math.ceil(size / alignment) * alignment;
+
 var getHeapMax = () => // Stay one Wasm page short of 4GB: while e.g. Chrome is able to allocate
 // full 4GB Wasm memories, the size will wrap back to 0 bytes in Wasm side
 // for any code that deals with heap sizes, which would require special
 // casing all heap size related code to treat 0 specially.
 2147483648;
-
-var alignMemory = (size, alignment) => Math.ceil(size / alignment) * alignment;
 
 var growMemory = size => {
   var oldHeapSize = wasmMemory.buffer.byteLength;
@@ -1281,16 +1233,68 @@ var _emscripten_resize_heap = requestedSize => {
   return false;
 };
 
-var initRandomFill = () => {
-  // This block is not needed on v19+ since crypto.getRandomValues is builtin
-  if (ENVIRONMENT_IS_NODE) {
-    var nodeCrypto = require("node:crypto");
-    return view => (nodeCrypto.randomFillSync(view), 0);
-  }
-  return view => (crypto.getRandomValues(view), 0);
-};
+const EACCES = 2;
 
-var randomFill = view => (randomFill = initRandomFill())(view);
+const EAGAIN = 6;
+
+const EBADF = 8;
+
+const EBUSY = 10;
+
+const EEXIST = 20;
+
+const EFBIG = 22;
+
+const EINVAL = 28;
+
+const EIO = 29;
+
+const EISDIR = 31;
+
+const ELOOP = 32;
+
+const EMFILE = 33;
+
+const EMLINK = 34;
+
+const ENODEV = 43;
+
+const ENOENT = 44;
+
+const ENOMEM = 48;
+
+const ENOSYS = 52;
+
+const ENOTDIR = 54;
+
+const ENOTEMPTY = 55;
+
+const ENOTTY = 59;
+
+const EPERM = 63;
+
+const ESPIPE = 70;
+
+const EXDEV = 75;
+
+const FS_MAX_OPEN_FDS = 4096;
+
+var FS_createDataFile = (...args) => FS.createDataFile(...args);
+
+var preloadPlugins = [];
+
+var FS_handledByPreloadPlugin = async (byteArray, fullname) => {
+  // Ensure plugins are ready.
+  if (typeof Browser !== "undefined") Browser.init();
+  for (var plugin of preloadPlugins) {
+    if (plugin["canHandle"](fullname)) {
+      return plugin["handle"](byteArray, fullname);
+    }
+  }
+  // If no plugin handled this file then return the original/unmodified
+  // byteArray.
+  return byteArray;
+};
 
 var PATH = {
   isAbs: path => path.charAt(0) === "/",
@@ -1356,7 +1360,7 @@ var PATH_FS = {
     for (var i = args.length - 1; i >= -1 && !resolvedAbsolute; i--) {
       var path = (i >= 0) ? args[i] : FS.cwd();
       // Skip empty and invalid entries
-      if (typeof path != "string") {
+      if (typeof path !== "string") {
         throw new TypeError("Arguments to path.resolve must be strings");
       } else if (!path) {
         return "";
@@ -1403,21 +1407,62 @@ var PATH_FS = {
   }
 };
 
-/**
-   * Given a pointer 'idx' to a null-terminated UTF8-encoded string in the given
-   * array that contains uint8 values, returns a copy of that string as a
-   * Javascript String object.
-   * heapOrArray is either a regular array, or a JavaScript typed array view.
-   * @param {number=} idx
-   * @param {number=} maxBytesToRead
-   * @param {boolean=} ignoreNul - If true, the function will not stop on a NUL character.
-   * @return {string}
-   */ var UTF8ArrayToString = (heapOrArray, idx = 0, maxBytesToRead, ignoreNul) => {
-  var endPtr = findStringEnd(heapOrArray, idx, maxBytesToRead, ignoreNul);
-  return UTF8Decoder.decode(heapOrArray.buffer ? heapOrArray.subarray(idx, endPtr) : new Uint8Array(heapOrArray.slice(idx, endPtr)));
+var dependenciesPromise = null;
+
+var dependenciesPromiseResolve = null;
+
+var resolveRunDependencies = async () => dependenciesPromise;
+
+var runDependencies = 0;
+
+var removeRunDependency = id => {
+  runDependencies--;
+  Module["monitorRunDependencies"]?.(runDependencies);
+  if (!runDependencies) {
+    dependenciesPromiseResolve();
+  }
 };
 
-var FS_stdin_getChar_buffer = [];
+var addRunDependency = id => {
+  if (!runDependencies) {
+    dependenciesPromise = new Promise(resolve => dependenciesPromiseResolve = resolve);
+  }
+  runDependencies++;
+  Module["monitorRunDependencies"]?.(runDependencies);
+};
+
+var asyncLoad = async url => {
+  var arrayBuffer = await readAsync(url);
+  return new Uint8Array(arrayBuffer);
+};
+
+var getUniqueRunDependency = id => id;
+
+var FS_preloadFile = async (parent, name, url, canRead = undefined, canWrite = undefined, dontCreateFile = undefined, canOwn = undefined, preFinish = undefined) => {
+  // TODO we should allow people to just pass in a complete filename instead
+  // of parent and name being that we just join them anyways
+  var fullname = name ? PATH_FS.resolve(PATH.join2(parent, name)) : parent;
+  var dep = getUniqueRunDependency(`cp ${fullname}`);
+  // might have several active requests for the same fullname
+  addRunDependency(dep);
+  try {
+    var byteArray = url;
+    if (typeof url === "string") {
+      byteArray = await asyncLoad(url);
+    }
+    byteArray = await FS_handledByPreloadPlugin(byteArray, fullname);
+    preFinish?.();
+    if (!dontCreateFile) {
+      FS_createDataFile(parent, name, byteArray, canRead, canWrite, canOwn);
+    }
+  } finally {
+    removeRunDependency(dep);
+  }
+};
+
+var FS_createPreloadedFile = (parent, name, url, canRead = undefined, canWrite = undefined, onload = undefined, onerror = undefined, dontCreateFile = undefined, canOwn = undefined, preFinish = undefined) => {
+  FS_preloadFile(parent, name, url, canRead, canWrite, dontCreateFile, canOwn, preFinish).then(onload).catch(onerror);
+};
 
 /** @type {function(string, boolean=, number=)} */ var intArrayFromString = (stringy, dontAddNull, length) => {
   var len = length > 0 ? length : lengthBytesUTF8(stringy) + 1;
@@ -1427,166 +1472,69 @@ var FS_stdin_getChar_buffer = [];
   return u8array;
 };
 
-var FS_stdin_getChar = () => {
-  if (!FS_stdin_getChar_buffer.length) {
-    var result = null;
-    if (ENVIRONMENT_IS_NODE) {
-      // we will read data by chunks of BUFSIZE
-      var BUFSIZE = 256;
-      var buf = Buffer.alloc(BUFSIZE);
-      var bytesRead = 0;
-      try {
-        bytesRead = fs.readSync(process.stdin.fd, buf, 0, BUFSIZE);
-      } catch (e) {
-        // Cross-platform differences: on Windows, reading EOF throws an
-        // exception, but on other OSes, reading EOF returns 0. Uniformize
-        // behavior by treating the EOF exception to return 0.
-        if (e.toString().includes("EOF")) bytesRead = 0; else throw e;
-      }
-      if (bytesRead > 0) {
-        result = buf.toString("utf-8", 0, bytesRead);
-      }
-    } else if (globalThis.window?.prompt) {
-      // Browser.
-      result = window.prompt("Input: ");
-      // returns null on cancel
-      if (result !== null) {
-        result += "\n";
-      }
-    } else {}
-    if (!result) {
-      return null;
-    }
-    FS_stdin_getChar_buffer = intArrayFromString(result, true);
+var FS_fileDataToTypedArray = data => {
+  if (typeof data === "string") {
+    data = intArrayFromString(data, true);
   }
-  return FS_stdin_getChar_buffer.shift();
+  if (!data.subarray) {
+    data = new Uint8Array(data);
+  }
+  return data;
 };
 
-var TTY = {
-  ttys: [],
-  init() {},
-  shutdown() {},
-  register(dev, ops) {
-    TTY.ttys[dev] = {
-      input: [],
-      output: [],
-      ops
-    };
-    FS.registerDevice(dev, TTY.stream_ops);
-  },
-  stream_ops: {
-    open(stream) {
-      var tty = TTY.ttys[stream.node.rdev];
-      if (!tty) {
-        throw new FS.ErrnoError(43);
-      }
-      stream.tty = tty;
-      stream.seekable = false;
-    },
-    close(stream) {
-      // flush any pending line data
-      stream.tty.ops.fsync(stream.tty);
-    },
-    fsync(stream) {
-      stream.tty.ops.fsync(stream.tty);
-    },
-    read(stream, buffer, offset, length, pos) {
-      if (!stream.tty || !stream.tty.ops.get_char) {
-        throw new FS.ErrnoError(60);
-      }
-      var bytesRead = 0;
-      for (var i = 0; i < length; i++) {
-        var result;
-        try {
-          result = stream.tty.ops.get_char(stream.tty);
-        } catch (e) {
-          throw new FS.ErrnoError(29);
-        }
-        if (result === undefined && !bytesRead) {
-          throw new FS.ErrnoError(6);
-        }
-        if (result === null || result === undefined) break;
-        bytesRead++;
-        buffer[offset + i] = result;
-        // We currently only support canonical mode (ICANON), where
-        // read(2) returns as soon as a line delimiter is read.
-        if (result === 10) break;
-      }
-      if (bytesRead) {
-        stream.node.atime = Date.now();
-      }
-      return bytesRead;
-    },
-    write(stream, buffer, offset, length, pos) {
-      if (!stream.tty || !stream.tty.ops.put_char) {
-        throw new FS.ErrnoError(60);
-      }
-      try {
-        for (var i = 0; i < length; i++) {
-          stream.tty.ops.put_char(stream.tty, buffer[offset + i]);
-        }
-      } catch (e) {
-        throw new FS.ErrnoError(29);
-      }
-      if (length) {
-        stream.node.mtime = stream.node.ctime = Date.now();
-      }
-      return i;
-    }
-  },
-  default_tty_ops: {
-    get_char(tty) {
-      return FS_stdin_getChar();
-    },
-    put_char(tty, val) {
-      if (val === null || val === 10) {
-        out(UTF8ArrayToString(tty.output));
-        tty.output = [];
-      } else {
-        if (val != 0) tty.output.push(val);
-      }
-    },
-    fsync(tty) {
-      if (tty.output?.length > 0) {
-        out(UTF8ArrayToString(tty.output));
-        tty.output = [];
-      }
-    },
-    ioctl_tcgets(tty) {
-      // typical setting
-      return {
-        c_iflag: 25856,
-        c_oflag: 5,
-        c_cflag: 191,
-        c_lflag: 35387,
-        c_cc: [ 3, 28, 127, 21, 4, 0, 1, 0, 17, 19, 26, 0, 18, 15, 23, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
-      };
-    },
-    ioctl_tcsets(tty, optional_actions, data) {
-      // currently just ignore
-      return 0;
-    },
-    ioctl_tiocgwinsz(tty) {
-      return [ 24, 80 ];
-    }
-  },
-  default_tty1_ops: {
-    put_char(tty, val) {
-      if (val === null || val === 10) {
-        err(UTF8ArrayToString(tty.output));
-        tty.output = [];
-      } else {
-        if (val != 0) tty.output.push(val);
-      }
-    },
-    fsync(tty) {
-      if (tty.output?.length > 0) {
-        err(UTF8ArrayToString(tty.output));
-        tty.output = [];
-      }
-    }
-  }
+const S_IRUGO = 292;
+
+const S_IWUGO = 146;
+
+const S_IXUGO = 73;
+
+var FS_getMode = (canRead, canWrite) => {
+  var mode = 0;
+  if (canRead) mode |= S_IRUGO | S_IXUGO;
+  if (canWrite) mode |= S_IWUGO;
+  return mode;
 };
+
+const O_APPEND = 1024;
+
+const O_CREAT = 64;
+
+const O_RDONLY = 0;
+
+const O_RDWR = 2;
+
+const O_TRUNC = 512;
+
+const O_WRONLY = 1;
+
+var FS_modeStringToFlags = str => {
+  if (typeof str !== "string") return str;
+  var flagModes = {
+    "r": O_RDONLY,
+    "r+": O_RDWR,
+    "w": O_TRUNC | O_CREAT | O_WRONLY,
+    "w+": O_TRUNC | O_CREAT | O_RDWR,
+    "a": O_APPEND | O_CREAT | O_WRONLY,
+    "a+": O_APPEND | O_CREAT | O_RDWR
+  };
+  var flags = flagModes[str];
+  if (typeof flags === "undefined") {
+    throw new Error(`Unknown file open mode: ${str}`);
+  }
+  return flags;
+};
+
+const MAP_PRIVATE = 2;
+
+const SEEK_CUR = 1;
+
+const SEEK_END = 2;
+
+const S_IFDIR = 16384;
+
+const S_IFLNK = 40960;
+
+const S_IRWXUGO = 511;
 
 var zeroMemory = (ptr, size) => HEAPU8.fill(0, ptr, ptr + size);
 
@@ -1600,12 +1548,12 @@ var mmapAlloc = size => {
 var MEMFS = {
   ops_table: null,
   mount(mount) {
-    return MEMFS.createNode(null, "/", 16895, 0);
+    return MEMFS.createNode(null, "/", S_IFDIR | S_IRWXUGO, 0);
   },
-  createNode(parent, name, mode, dev) {
+  createNode(parent, name, mode, dev = undefined) {
     if (FS.isBlkdev(mode) || FS.isFIFO(mode)) {
       // not supported
-      throw new FS.ErrnoError(63);
+      throw new FS.ErrnoError(EPERM);
     }
     MEMFS.ops_table ||= {
       dir: {
@@ -1696,7 +1644,7 @@ var MEMFS = {
     // For small filesizes (<1MB), perform size*2 geometric increase, but for
     // large sizes, do a much more conservative size*1.125 increase to avoid
     // overshooting the allocation cap by a very large margin.
-    var CAPACITY_DOUBLING_MAX = 1024 * 1024;
+    const CAPACITY_DOUBLING_MAX = 1024 * 1024;
     newCapacity = Math.max(newCapacity, (prevCapacity * (prevCapacity < CAPACITY_DOUBLING_MAX ? 2 : 1.125)) >>> 0);
     if (prevCapacity) newCapacity = Math.max(newCapacity, 256);
     // At minimum allocate 256b for each file when expanding.
@@ -1757,12 +1705,12 @@ var MEMFS = {
       // This error may happen quite a bit. To avoid overhead we reuse it (and
       // suffer a lack of stack info).
       if (!MEMFS.doesNotExistError) {
-        MEMFS.doesNotExistError = new FS.ErrnoError(44);
+        MEMFS.doesNotExistError = new FS.ErrnoError(ENOENT);
         /** @suppress {checkTypes} */ MEMFS.doesNotExistError.stack = "<generic error, no stack>";
       }
       throw MEMFS.doesNotExistError;
     },
-    mknod(parent, name, mode, dev) {
+    mknod(parent, name, mode, dev = undefined) {
       return MEMFS.createNode(parent, name, mode, dev);
     },
     rename(old_node, new_dir, new_name) {
@@ -1773,7 +1721,7 @@ var MEMFS = {
       if (new_node && FS.isDir(old_node.mode)) {
         // if we're overwriting a directory at new_name, make sure it's empty.
         for (var i in new_node.contents) {
-          throw new FS.ErrnoError(55);
+          throw new FS.ErrnoError(ENOTEMPTY);
         }
       }
       // do the internal rewiring
@@ -1789,7 +1737,7 @@ var MEMFS = {
     rmdir(parent, name) {
       var node = FS.lookupNode(parent, name);
       for (var i in node.contents) {
-        throw new FS.ErrnoError(55);
+        throw new FS.ErrnoError(ENOTEMPTY);
       }
       delete parent.contents[name];
       parent.ctime = parent.mtime = Date.now();
@@ -1798,13 +1746,13 @@ var MEMFS = {
       return [ ".", "..", ...Object.keys(node.contents) ];
     },
     symlink(parent, newname, oldpath) {
-      var node = MEMFS.createNode(parent, newname, 511 | 40960, 0);
+      var node = MEMFS.createNode(parent, newname, S_IRWXUGO | S_IFLNK, 0);
       node.link = oldpath;
       return node;
     },
     readlink(node) {
       if (!FS.isLink(node.mode)) {
-        throw new FS.ErrnoError(28);
+        throw new FS.ErrnoError(EINVAL);
       }
       return node.link;
     }
@@ -1845,27 +1793,27 @@ var MEMFS = {
     },
     llseek(stream, offset, whence) {
       var position = offset;
-      if (whence === 1) {
+      if (whence === SEEK_CUR) {
         position += stream.position;
-      } else if (whence === 2) {
+      } else if (whence === SEEK_END) {
         if (FS.isFile(stream.node.mode)) {
           position += stream.node.usedBytes;
         }
       }
       if (position < 0) {
-        throw new FS.ErrnoError(28);
+        throw new FS.ErrnoError(EINVAL);
       }
       return position;
     },
     mmap(stream, length, position, prot, flags) {
       if (!FS.isFile(stream.node.mode)) {
-        throw new FS.ErrnoError(43);
+        throw new FS.ErrnoError(ENODEV);
       }
       var ptr;
       var allocated;
       var contents = stream.node.contents;
       // Only make a new copy when MAP_PRIVATE is specified.
-      if (!(flags & 2) && contents.buffer === HEAP8.buffer) {
+      if (!(flags & MAP_PRIVATE) && contents.buffer === HEAP8.buffer) {
         // We can't emulate MAP_SHARED when the file is not backed by the
         // buffer we're mapping to (e.g. the HEAP buffer).
         allocated = false;
@@ -1874,7 +1822,7 @@ var MEMFS = {
         allocated = true;
         ptr = mmapAlloc(length);
         if (!ptr) {
-          throw new FS.ErrnoError(48);
+          throw new FS.ErrnoError(ENOMEM);
         }
         if (contents) {
           // Try to avoid unnecessary slices.
@@ -1882,7 +1830,7 @@ var MEMFS = {
             if (contents.subarray) {
               contents = contents.subarray(position, position + length);
             } else {
-              contents = Array.prototype.slice.call(contents, position, position + length);
+              contents = contents.slice(position, position + length);
             }
           }
           HEAP8.set(contents, ptr);
@@ -1901,113 +1849,263 @@ var MEMFS = {
   }
 };
 
-var FS_modeStringToFlags = str => {
-  if (typeof str != "string") return str;
-  var flagModes = {
-    "r": 0,
-    "r+": 2,
-    "w": 512 | 64 | 1,
-    "w+": 512 | 64 | 2,
-    "a": 1024 | 64 | 1,
-    "a+": 1024 | 64 | 2
-  };
-  var flags = flagModes[str];
-  if (typeof flags == "undefined") {
-    throw new Error(`Unknown file open mode: ${str}`);
+const NAME_MAX = 255;
+
+const O_ACCMODE = 2097155;
+
+const O_DIRECTORY = 65536;
+
+const O_EXCL = 128;
+
+const O_NOFOLLOW = 131072;
+
+const POLLNVAL = 32;
+
+const PROT_WRITE = 2;
+
+const SEEK_SET = 0;
+
+const SYMLOOP_MAX = 40;
+
+const S_IALLUGO = 4095;
+
+const S_IFBLK = 24576;
+
+const S_IFCHR = 8192;
+
+const S_IFIFO = 4096;
+
+const S_IFMT = 61440;
+
+const S_IFREG = 32768;
+
+const S_IFSOCK = 49152;
+
+const S_ISVTX = 512;
+
+const B38400 = 15;
+
+const CREAD = 128;
+
+const CSIZE = 48;
+
+const ECHO = 8;
+
+const ECHOCTL = 512;
+
+const ECHOE = 16;
+
+const ECHOK = 32;
+
+const ECHOKE = 2048;
+
+const ENXIO = 60;
+
+var FS_stdin_getChar_buffer = [];
+
+var FS_stdin_getChar = () => {
+  if (!FS_stdin_getChar_buffer.length) {
+    var result = null;
+    if (ENVIRONMENT_IS_NODE) {
+      // we will read data by chunks of BUFSIZE
+      var BUFSIZE = 256;
+      var buf = Buffer.alloc(BUFSIZE);
+      var bytesRead = 0;
+      try {
+        bytesRead = fs.readSync(process.stdin.fd, buf, 0, BUFSIZE);
+      } catch (e) {
+        // Cross-platform differences: on Windows, reading EOF throws an
+        // exception, but on other OSes, reading EOF returns 0. Uniformize
+        // behavior by treating the EOF exception to return 0.
+        if (e.toString().includes("EOF")) bytesRead = 0; else throw e;
+      }
+      if (bytesRead > 0) {
+        result = buf.toString("utf-8", 0, bytesRead);
+      }
+    } else if (globalThis.window?.prompt) {
+      // Browser.
+      result = window.prompt("Input: ");
+      // returns null on cancel
+      if (result !== null) {
+        result += "\n";
+      }
+    } else {}
+    if (!result) {
+      return null;
+    }
+    FS_stdin_getChar_buffer = intArrayFromString(result, true);
   }
-  return flags;
+  return FS_stdin_getChar_buffer.shift();
 };
 
-var FS_fileDataToTypedArray = data => {
-  if (typeof data == "string") {
-    data = intArrayFromString(data, true);
-  }
-  if (!data.subarray) {
-    data = new Uint8Array(data);
-  }
-  return data;
+const ICANON = 2;
+
+const ICRNL = 256;
+
+const IEXTEN = 32768;
+
+const IMAXBEL = 8192;
+
+const ISIG = 1;
+
+const IUTF8 = 16384;
+
+const IXON = 1024;
+
+const ONLCR = 4;
+
+const OPOST = 1;
+
+/**
+   * Given a pointer 'idx' to a null-terminated UTF8-encoded string in the given
+   * array that contains uint8 values, returns a copy of that string as a
+   * Javascript String object.
+   * heapOrArray is either a regular array, or a JavaScript typed array view.
+   * @param {number=} idx
+   * @param {number=} maxBytesToRead
+   * @param {boolean=} ignoreNul - If true, the function will not stop on a NUL character.
+   * @return {string}
+   */ var UTF8ArrayToString = (heapOrArray, idx = 0, maxBytesToRead, ignoreNul) => {
+  var endPtr = findStringEnd(heapOrArray, idx, maxBytesToRead, ignoreNul);
+  return UTF8Decoder.decode(heapOrArray.buffer ? heapOrArray.subarray(idx, endPtr) : new Uint8Array(heapOrArray.slice(idx, endPtr)));
 };
 
-var FS_getMode = (canRead, canWrite) => {
-  var mode = 0;
-  if (canRead) mode |= 292 | 73;
-  if (canWrite) mode |= 146;
-  return mode;
-};
-
-var asyncLoad = async url => {
-  var arrayBuffer = await readAsync(url);
-  return new Uint8Array(arrayBuffer);
-};
-
-var FS_createDataFile = (...args) => FS.createDataFile(...args);
-
-var getUniqueRunDependency = id => id;
-
-var dependenciesPromise = null;
-
-var resolveRunDependencies = async () => dependenciesPromise;
-
-var runDependencies = 0;
-
-var dependenciesPromiseResolve = null;
-
-var removeRunDependency = id => {
-  runDependencies--;
-  Module["monitorRunDependencies"]?.(runDependencies);
-  if (!runDependencies) {
-    dependenciesPromiseResolve();
-  }
-};
-
-var addRunDependency = id => {
-  if (!runDependencies) {
-    dependenciesPromise = new Promise(resolve => dependenciesPromiseResolve = resolve);
-  }
-  runDependencies++;
-  Module["monitorRunDependencies"]?.(runDependencies);
-};
-
-var preloadPlugins = [];
-
-var FS_handledByPreloadPlugin = async (byteArray, fullname) => {
-  // Ensure plugins are ready.
-  if (typeof Browser != "undefined") Browser.init();
-  for (var plugin of preloadPlugins) {
-    if (plugin["canHandle"](fullname)) {
-      return plugin["handle"](byteArray, fullname);
+var TTY = {
+  ttys: [],
+  init() {},
+  shutdown() {},
+  register(dev, ops) {
+    TTY.ttys[dev] = {
+      input: [],
+      output: [],
+      ops
+    };
+    FS.registerDevice(dev, TTY.stream_ops);
+  },
+  stream_ops: {
+    open(stream) {
+      var tty = TTY.ttys[stream.node.rdev];
+      if (!tty) {
+        throw new FS.ErrnoError(ENODEV);
+      }
+      stream.tty = tty;
+      stream.seekable = false;
+    },
+    close(stream) {
+      // flush any pending line data
+      stream.tty.ops.fsync(stream.tty);
+    },
+    fsync(stream) {
+      stream.tty.ops.fsync(stream.tty);
+    },
+    read(stream, buffer, offset, length, pos) {
+      if (!stream.tty || !stream.tty.ops.get_char) {
+        throw new FS.ErrnoError(ENXIO);
+      }
+      var bytesRead = 0;
+      for (var i = 0; i < length; i++) {
+        var result;
+        try {
+          result = stream.tty.ops.get_char(stream.tty);
+        } catch (e) {
+          throw new FS.ErrnoError(EIO);
+        }
+        if (result === undefined && !bytesRead) {
+          throw new FS.ErrnoError(EAGAIN);
+        }
+        if (result === null || result === undefined) break;
+        bytesRead++;
+        buffer[offset + i] = result;
+        // We currently only support canonical mode (ICANON), where
+        // read(2) returns as soon as a line delimiter is read.
+        if (result === 10) break;
+      }
+      if (bytesRead) {
+        stream.node.atime = Date.now();
+      }
+      return bytesRead;
+    },
+    write(stream, buffer, offset, length, pos) {
+      if (!stream.tty || !stream.tty.ops.put_char) {
+        throw new FS.ErrnoError(ENXIO);
+      }
+      try {
+        for (var i = 0; i < length; i++) {
+          stream.tty.ops.put_char(stream.tty, buffer[offset + i]);
+        }
+      } catch (e) {
+        throw new FS.ErrnoError(EIO);
+      }
+      if (length) {
+        stream.node.mtime = stream.node.ctime = Date.now();
+      }
+      return i;
+    }
+  },
+  default_tty_ops: {
+    get_char(tty) {
+      return FS_stdin_getChar();
+    },
+    put_char(tty, val) {
+      if (val === null || val === 10) {
+        out(UTF8ArrayToString(tty.output));
+        tty.output = [];
+      } else {
+        if (val != 0) tty.output.push(val);
+      }
+    },
+    fsync(tty) {
+      if (tty.output?.length > 0) {
+        out(UTF8ArrayToString(tty.output));
+        tty.output = [];
+      }
+    },
+    ioctl_tcgets(tty) {
+      // typical setting
+      return {
+        c_iflag: ICRNL | IXON | IMAXBEL | IUTF8,
+        c_oflag: OPOST | ONLCR,
+        c_cflag: B38400 | CSIZE | CREAD,
+        c_lflag: ISIG | ICANON | ECHO | ECHOE | ECHOK | ECHOCTL | ECHOKE | IEXTEN,
+        c_cc: [ 3, 28, 127, 21, 4, 0, 1, 0, 17, 19, 26, 0, 18, 15, 23, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
+      };
+    },
+    ioctl_tcsets(tty, optional_actions, data) {
+      // currently just ignore
+      return 0;
+    },
+    ioctl_tiocgwinsz(tty) {
+      return [ 24, 80 ];
+    }
+  },
+  default_tty1_ops: {
+    put_char(tty, val) {
+      if (val === null || val === 10) {
+        err(UTF8ArrayToString(tty.output));
+        tty.output = [];
+      } else {
+        if (val != 0) tty.output.push(val);
+      }
+    },
+    fsync(tty) {
+      if (tty.output?.length > 0) {
+        err(UTF8ArrayToString(tty.output));
+        tty.output = [];
+      }
     }
   }
-  // If no plugin handled this file then return the original/unmodified
-  // byteArray.
-  return byteArray;
 };
 
-var FS_preloadFile = async (parent, name, url, canRead, canWrite, dontCreateFile, canOwn, preFinish) => {
-  // TODO we should allow people to just pass in a complete filename instead
-  // of parent and name being that we just join them anyways
-  var fullname = name ? PATH_FS.resolve(PATH.join2(parent, name)) : parent;
-  var dep = getUniqueRunDependency(`cp ${fullname}`);
-  // might have several active requests for the same fullname
-  addRunDependency(dep);
-  try {
-    var byteArray = url;
-    if (typeof url == "string") {
-      byteArray = await asyncLoad(url);
-    }
-    byteArray = await FS_handledByPreloadPlugin(byteArray, fullname);
-    preFinish?.();
-    if (!dontCreateFile) {
-      FS_createDataFile(parent, name, byteArray, canRead, canWrite, canOwn);
-    }
-  } finally {
-    removeRunDependency(dep);
+var initRandomFill = () => {
+  // This block is not needed on v19+ since crypto.getRandomValues is builtin
+  if (ENVIRONMENT_IS_NODE) {
+    var nodeCrypto = require("node:crypto");
+    return view => (nodeCrypto.randomFillSync(view), 0);
   }
+  return view => (crypto.getRandomValues(view), 0);
 };
 
-var FS_createPreloadedFile = (parent, name, url, canRead, canWrite, onload, onerror, dontCreateFile, canOwn, preFinish) => {
-  FS_preloadFile(parent, name, url, canRead, canWrite, dontCreateFile, canOwn, preFinish).then(onload).catch(onerror);
-};
+var randomFill = view => (randomFill = initRandomFill())(view);
 
 var FS = {
   root: null,
@@ -2019,7 +2117,6 @@ var FS = {
   currentPath: "/",
   initialized: false,
   ignorePermissions: true,
-  filesystems: null,
   syncFSRequests: 0,
   ErrnoError: class {
     name="ErrnoError";
@@ -2042,13 +2139,13 @@ var FS = {
       this.node = val;
     }
     get isRead() {
-      return (this.flags & 2097155) !== 1;
+      return (this.flags & O_ACCMODE) !== O_WRONLY;
     }
     get isWrite() {
-      return (this.flags & 2097155) !== 0;
+      return (this.flags & O_ACCMODE) !== O_RDONLY;
     }
     get isAppend() {
-      return (this.flags & 1024);
+      return (this.flags & O_APPEND);
     }
     get flags() {
       return this.shared.flags;
@@ -2066,8 +2163,8 @@ var FS = {
   FSNode: class {
     node_ops={};
     stream_ops={};
-    readMode=292 | 73;
-    writeMode=146;
+    readMode=S_IRUGO | S_IXUGO;
+    writeMode=S_IWUGO;
     mounted=null;
     constructor(parent, name, mode, rdev) {
       if (!parent) {
@@ -2149,14 +2246,14 @@ var FS = {
   },
   lookupPath(path, opts = {}) {
     if (!path) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     opts.follow_mount ??= true;
     if (!PATH.isAbs(path)) {
       path = FS.cwd() + "/" + path;
     }
     // limit max consecutive symlinks to SYMLOOP_MAX.
-    linkloop: for (var nlinks = 0; nlinks < 40; nlinks++) {
+    linkloop: for (var nlinks = 0; nlinks < SYMLOOP_MAX; nlinks++) {
       // split the absolute path
       var parts = path.split("/").filter(p => !!p);
       // start at the root
@@ -2191,7 +2288,7 @@ var FS = {
           // if noent_okay is true, suppress a ENOENT in the last component
           // and return an object with an undefined node. This is needed for
           // resolving symlinks in the path when creating a file.
-          if ((e?.errno === 44) && islast && opts.noent_okay) {
+          if ((e?.errno === ENOENT) && islast && opts.noent_okay) {
             return {
               path: current_path
             };
@@ -2206,7 +2303,7 @@ var FS = {
         // setting opts.follow = true will override this behavior.
         if (FS.isLink(current.mode) && (!islast || opts.follow)) {
           if (!current.node_ops.readlink) {
-            throw new FS.ErrnoError(52);
+            throw new FS.ErrnoError(ENOSYS);
           }
           var link = current.node_ops.readlink(current);
           if (!PATH.isAbs(link)) {
@@ -2221,7 +2318,7 @@ var FS = {
         node: current
       };
     }
-    throw new FS.ErrnoError(32);
+    throw new FS.ErrnoError(ELOOP);
   },
   getPath(node) {
     var path;
@@ -2277,7 +2374,7 @@ var FS = {
     // if we failed to find it in the cache, call into the VFS
     return FS.lookup(parent, name);
   },
-  createNode(parent, name, mode, rdev) {
+  createNode(parent, name, mode, rdev = undefined) {
     var node = new FS.FSNode(parent, name, mode, rdev);
     FS.hashAddNode(node);
     return node;
@@ -2292,29 +2389,29 @@ var FS = {
     return !!node.mounted;
   },
   isFile(mode) {
-    return (mode & 61440) === 32768;
+    return (mode & S_IFMT) === S_IFREG;
   },
   isDir(mode) {
-    return (mode & 61440) === 16384;
+    return (mode & S_IFMT) === S_IFDIR;
   },
   isLink(mode) {
-    return (mode & 61440) === 40960;
+    return (mode & S_IFMT) === S_IFLNK;
   },
   isChrdev(mode) {
-    return (mode & 61440) === 8192;
+    return (mode & S_IFMT) === S_IFCHR;
   },
   isBlkdev(mode) {
-    return (mode & 61440) === 24576;
+    return (mode & S_IFMT) === S_IFBLK;
   },
   isFIFO(mode) {
-    return (mode & 61440) === 4096;
+    return (mode & S_IFMT) === S_IFIFO;
   },
   isSocket(mode) {
-    return (mode & 49152) === 49152;
+    return (mode & S_IFSOCK) === S_IFSOCK;
   },
   flagsToPermissionString(flag) {
     var perms = [ "r", "w", "rw" ][flag & 3];
-    if ((flag & 512)) {
+    if ((flag & O_TRUNC)) {
       perms += "w";
     }
     return perms;
@@ -2324,31 +2421,31 @@ var FS = {
       return 0;
     }
     // return 0 if any user, group or owner bits are set.
-    if (perms.includes("r") && !(node.mode & 292)) {
-      return 2;
+    if (perms.includes("r") && !(node.mode & S_IRUGO)) {
+      return EACCES;
     }
-    if (perms.includes("w") && !(node.mode & 146)) {
-      return 2;
+    if (perms.includes("w") && !(node.mode & S_IWUGO)) {
+      return EACCES;
     }
-    if (perms.includes("x") && !(node.mode & 73)) {
-      return 2;
+    if (perms.includes("x") && !(node.mode & S_IXUGO)) {
+      return EACCES;
     }
     return 0;
   },
   mayLookup(dir) {
-    if (!FS.isDir(dir.mode)) return 54;
+    if (!FS.isDir(dir.mode)) return ENOTDIR;
     var errCode = FS.nodePermissions(dir, "x");
     if (errCode) return errCode;
-    if (!dir.node_ops.lookup) return 2;
+    if (!dir.node_ops.lookup) return EACCES;
     return 0;
   },
   mayCreate(dir, name) {
     if (!FS.isDir(dir.mode)) {
-      return 54;
+      return ENOTDIR;
     }
     try {
       var node = FS.lookupNode(dir, name);
-      return 20;
+      return EEXIST;
     } catch (e) {}
     return FS.nodePermissions(dir, "wx");
   },
@@ -2365,29 +2462,29 @@ var FS = {
     }
     if (isdir) {
       if (!FS.isDir(node.mode)) {
-        return 54;
+        return ENOTDIR;
       }
       if (FS.isRoot(node) || FS.getPath(node) === FS.cwd()) {
-        return 10;
+        return EBUSY;
       }
     } else if (FS.isDir(node.mode)) {
-      return 31;
+      return EISDIR;
     }
     return 0;
   },
   mayOpen(node, flags) {
     if (!node) {
-      return 44;
+      return ENOENT;
     }
     if (FS.isLink(node.mode)) {
-      return 32;
+      return ELOOP;
     }
     var mode = FS.flagsToPermissionString(flags);
     if (FS.isDir(node.mode)) {
       // opening for write
       // TODO: check for O_SEARCH? (== search for dir only)
-      if (mode !== "r" || (flags & (512 | 64))) {
-        return 31;
+      if (mode !== "r" || (flags & (O_TRUNC | O_CREAT))) {
+        return EISDIR;
       }
     }
     return FS.nodePermissions(node, mode);
@@ -2398,19 +2495,18 @@ var FS = {
     }
     return op;
   },
-  MAX_OPEN_FDS: 4096,
   nextfd() {
-    for (var fd = 0; fd <= FS.MAX_OPEN_FDS; fd++) {
+    for (var fd = 0; fd <= FS_MAX_OPEN_FDS; fd++) {
       if (!FS.streams[fd]) {
         return fd;
       }
     }
-    throw new FS.ErrnoError(33);
+    throw new FS.ErrnoError(EMFILE);
   },
   getStreamChecked(fd) {
     var stream = FS.getStream(fd);
     if (!stream) {
-      throw new FS.ErrnoError(8);
+      throw new FS.ErrnoError(EBADF);
     }
     return stream;
   },
@@ -2437,12 +2533,12 @@ var FS = {
     var setattr = stream?.stream_ops.setattr;
     var arg = setattr ? stream : node;
     setattr ??= node.node_ops.setattr;
-    FS.checkOpExists(setattr, 63);
+    FS.checkOpExists(setattr, EPERM);
     try {
       setattr(arg, attr);
     } catch (e) {
       if (e instanceof RangeError) {
-        throw new FS.ErrnoError(22);
+        throw new FS.ErrnoError(EFBIG);
       }
       throw e;
     }
@@ -2456,7 +2552,7 @@ var FS = {
       stream.stream_ops.open?.(stream);
     },
     llseek() {
-      throw new FS.ErrnoError(70);
+      throw new FS.ErrnoError(ESPIPE);
     }
   },
   major: dev => ((dev) >> 8),
@@ -2479,7 +2575,7 @@ var FS = {
     return mounts;
   },
   syncfs(populate, callback) {
-    if (typeof populate == "function") {
+    if (typeof populate === "function") {
       callback = populate;
       populate = false;
     }
@@ -2519,7 +2615,7 @@ var FS = {
     var pseudo = !mountpoint;
     var node;
     if (root && FS.root) {
-      throw new FS.ErrnoError(10);
+      throw new FS.ErrnoError(EBUSY);
     } else if (!root && !pseudo) {
       var lookup = FS.lookupPath(mountpoint, {
         follow_mount: false
@@ -2528,10 +2624,10 @@ var FS = {
       // use the absolute path
       node = lookup.node;
       if (FS.isMountpoint(node)) {
-        throw new FS.ErrnoError(10);
+        throw new FS.ErrnoError(EBUSY);
       }
       if (!FS.isDir(node.mode)) {
-        throw new FS.ErrnoError(54);
+        throw new FS.ErrnoError(ENOTDIR);
       }
     }
     var mount = {
@@ -2561,7 +2657,7 @@ var FS = {
       follow_mount: false
     });
     if (!FS.isMountpoint(lookup.node)) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     // destroy the nodes for this mount, and all its child mounts
     var node = lookup.node;
@@ -2592,17 +2688,17 @@ var FS = {
     var parent = lookup.node;
     var name = PATH.basename(path);
     if (!name) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     if (name === "." || name === "..") {
-      throw new FS.ErrnoError(20);
+      throw new FS.ErrnoError(EEXIST);
     }
     var errCode = FS.mayCreate(parent, name);
     if (errCode) {
       throw new FS.ErrnoError(errCode);
     }
     if (!parent.node_ops.mknod) {
-      throw new FS.ErrnoError(63);
+      throw new FS.ErrnoError(EPERM);
     }
     return parent.node_ops.mknod(parent, name, mode, dev);
   },
@@ -2631,24 +2727,24 @@ var FS = {
       ffree: FS.nextInode - 1,
       fsid: 42,
       flags: 2,
-      namelen: 255
+      namelen: NAME_MAX
     };
     if (node.node_ops.statfs) {
       Object.assign(rtn, node.node_ops.statfs(node.mount.opts.root));
     }
     return rtn;
   },
-  create(path, mode = 438) {
-    mode &= 4095;
-    mode |= 32768;
+  create(path, mode = S_IRUGO | S_IWUGO) {
+    mode &= S_IALLUGO;
+    mode |= S_IFREG;
     return FS.mknod(path, mode, 0);
   },
-  mkdir(path, mode = 511) {
-    mode &= 511 | 512;
-    mode |= 16384;
+  mkdir(path, mode = S_IRWXUGO) {
+    mode &= S_IRWXUGO | S_ISVTX;
+    mode |= S_IFDIR;
     return FS.mknod(path, mode, 0);
   },
-  mkdirTree(path, mode = 511) {
+  mkdirTree(path, mode = S_IRWXUGO) {
     var dirs = path.split("/");
     var d = "";
     for (var dir of dirs) {
@@ -2658,28 +2754,28 @@ var FS = {
       try {
         FS.mkdir(d, mode);
       } catch (e) {
-        if (e.errno != 20) throw e;
+        if (e.errno != EEXIST) throw e;
       }
     }
   },
-  mkdev(path, mode, dev) {
-    if (typeof dev == "undefined") {
+  mkdev(path, mode, dev = undefined) {
+    if (typeof dev === "undefined") {
       dev = mode;
-      mode = 438;
+      mode = S_IRUGO | S_IWUGO;
     }
-    mode |= 8192;
+    mode |= S_IFCHR;
     return FS.mknod(path, mode, dev);
   },
   symlink(oldpath, newpath) {
     if (!PATH_FS.resolve(oldpath)) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     var lookup = FS.lookupPath(newpath, {
       parent: true
     });
     var parent = lookup.node;
     if (!parent) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     var newname = PATH.basename(newpath);
     var errCode = FS.mayCreate(parent, newname);
@@ -2687,7 +2783,7 @@ var FS = {
       throw new FS.ErrnoError(errCode);
     }
     if (!parent.node_ops.symlink) {
-      throw new FS.ErrnoError(63);
+      throw new FS.ErrnoError(EPERM);
     }
     return parent.node_ops.symlink(parent, newname, oldpath);
   },
@@ -2697,7 +2793,7 @@ var FS = {
     });
     var parent = lookup.node;
     if (!parent) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     var newname = PATH.basename(newpath);
     var errCode = FS.mayCreate(parent, newname);
@@ -2708,7 +2804,7 @@ var FS = {
     // `link` node op (e.g. NODERAWFS backed by the host). NODEFS omits it:
     // a host hardlink cannot be confined to the mount root.
     if (!parent.node_ops.link) {
-      throw new FS.ErrnoError(34);
+      throw new FS.ErrnoError(EMLINK);
     }
     return parent.node_ops.link(parent, newname, oldpath, flags);
   },
@@ -2728,22 +2824,22 @@ var FS = {
       parent: true
     });
     new_dir = lookup.node;
-    if (!old_dir || !new_dir) throw new FS.ErrnoError(44);
+    if (!old_dir || !new_dir) throw new FS.ErrnoError(ENOENT);
     // need to be part of the same mount
     if (old_dir.mount !== new_dir.mount) {
-      throw new FS.ErrnoError(75);
+      throw new FS.ErrnoError(EXDEV);
     }
     // source must exist
     var old_node = FS.lookupNode(old_dir, old_name);
     // old path should not be an ancestor of the new path
     var relative = PATH_FS.relative(old_path, new_dirname);
     if (relative.charAt(0) !== ".") {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     // new path should not be an ancestor of the old path
     relative = PATH_FS.relative(new_path, old_dirname);
     if (relative.charAt(0) !== ".") {
-      throw new FS.ErrnoError(55);
+      throw new FS.ErrnoError(ENOTEMPTY);
     }
     // see if the new path already exists
     var new_node;
@@ -2767,10 +2863,10 @@ var FS = {
       throw new FS.ErrnoError(errCode);
     }
     if (!old_dir.node_ops.rename) {
-      throw new FS.ErrnoError(63);
+      throw new FS.ErrnoError(EPERM);
     }
     if (FS.isMountpoint(old_node) || (new_node && FS.isMountpoint(new_node))) {
-      throw new FS.ErrnoError(10);
+      throw new FS.ErrnoError(EBUSY);
     }
     // if we are going to change the parent, check write permissions
     if (new_dir !== old_dir) {
@@ -2812,10 +2908,10 @@ var FS = {
       throw new FS.ErrnoError(errCode);
     }
     if (!parent.node_ops.rmdir) {
-      throw new FS.ErrnoError(63);
+      throw new FS.ErrnoError(EPERM);
     }
     if (FS.isMountpoint(node)) {
-      throw new FS.ErrnoError(10);
+      throw new FS.ErrnoError(EBUSY);
     }
     parent.node_ops.rmdir(parent, name);
     FS.destroyNode(node);
@@ -2825,7 +2921,7 @@ var FS = {
       follow: true
     });
     var node = lookup.node;
-    var readdir = FS.checkOpExists(node.node_ops.readdir, 54);
+    var readdir = FS.checkOpExists(node.node_ops.readdir, ENOTDIR);
     return readdir(node);
   },
   unlink(path) {
@@ -2834,7 +2930,7 @@ var FS = {
     });
     var parent = lookup.node;
     if (!parent) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     var name = PATH.basename(path);
     var node = FS.lookupNode(parent, name);
@@ -2846,10 +2942,10 @@ var FS = {
       throw new FS.ErrnoError(errCode);
     }
     if (!parent.node_ops.unlink) {
-      throw new FS.ErrnoError(63);
+      throw new FS.ErrnoError(EPERM);
     }
     if (FS.isMountpoint(node)) {
-      throw new FS.ErrnoError(10);
+      throw new FS.ErrnoError(EBUSY);
     }
     parent.node_ops.unlink(parent, name);
     FS.destroyNode(node);
@@ -2858,10 +2954,10 @@ var FS = {
     var lookup = FS.lookupPath(path);
     var link = lookup.node;
     if (!link) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     if (!link.node_ops.readlink) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     return link.node_ops.readlink(link);
   },
@@ -2870,7 +2966,7 @@ var FS = {
       follow: !dontFollow
     });
     var node = lookup.node;
-    var getattr = FS.checkOpExists(node.node_ops.getattr, 63);
+    var getattr = FS.checkOpExists(node.node_ops.getattr, EPERM);
     return getattr(node);
   },
   fstat(fd) {
@@ -2879,7 +2975,7 @@ var FS = {
     var getattr = stream.stream_ops.getattr;
     var arg = getattr ? stream : node;
     getattr ??= node.node_ops.getattr;
-    FS.checkOpExists(getattr, 63);
+    FS.checkOpExists(getattr, EPERM);
     return getattr(arg);
   },
   lstat(path) {
@@ -2887,14 +2983,14 @@ var FS = {
   },
   doChmod(stream, node, mode, dontFollow = false) {
     FS.doSetAttr(stream, node, {
-      mode: (mode & 4095) | (node.mode & ~4095),
+      mode: (mode & S_IALLUGO) | (node.mode & ~S_IALLUGO),
       ctime: Date.now(),
       dontFollow
     });
   },
   chmod(path, mode, dontFollow = false) {
     var node;
-    if (typeof path == "string") {
+    if (typeof path === "string") {
       var lookup = FS.lookupPath(path, {
         follow: !dontFollow
       });
@@ -2919,7 +3015,7 @@ var FS = {
   },
   chown(path, uid, gid, dontFollow = false) {
     var node;
-    if (typeof path == "string") {
+    if (typeof path === "string") {
       var lookup = FS.lookupPath(path, {
         follow: !dontFollow
       });
@@ -2938,10 +3034,10 @@ var FS = {
   },
   doTruncate(stream, node, len) {
     if (FS.isDir(node.mode)) {
-      throw new FS.ErrnoError(31);
+      throw new FS.ErrnoError(EISDIR);
     }
     if (!FS.isFile(node.mode)) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     var errCode = FS.nodePermissions(node, "w");
     if (errCode) {
@@ -2954,10 +3050,10 @@ var FS = {
   },
   truncate(path, len) {
     if (len < 0) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     var node;
-    if (typeof path == "string") {
+    if (typeof path === "string") {
       var lookup = FS.lookupPath(path, {
         follow: true
       });
@@ -2969,8 +3065,8 @@ var FS = {
   },
   ftruncate(fd, len) {
     var stream = FS.getStreamChecked(fd);
-    if (len < 0 || (stream.flags & 2097155) === 0) {
-      throw new FS.ErrnoError(28);
+    if (len < 0 || (stream.flags & O_ACCMODE) === O_RDONLY) {
+      throw new FS.ErrnoError(EINVAL);
     }
     FS.doTruncate(stream, stream.node, len);
   },
@@ -2984,61 +3080,59 @@ var FS = {
       dontFollow
     });
   },
-  open(path, flags, mode = 438) {
+  open(path, flags, mode = S_IRUGO | S_IWUGO) {
     if (path === "") {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     flags = FS_modeStringToFlags(flags);
-    if ((flags & 64)) {
-      mode = (mode & 4095) | 32768;
+    if ((flags & O_CREAT)) {
+      mode = (mode & S_IALLUGO) | S_IFREG;
     } else {
       mode = 0;
     }
     var node;
     var isDirPath;
-    if (typeof path == "object") {
+    if (typeof path === "object") {
       node = path;
     } else {
       isDirPath = path.endsWith("/");
       // noent_okay makes it so that if the final component of the path
       // doesn't exist, lookupPath returns `node: undefined`. `path` will be
       // updated to point to the target of all symlinks.
-      var lookup = FS.lookupPath(path, {
-        follow: !(flags & 131072),
+      ({node, path} = FS.lookupPath(path, {
+        follow: !(flags & O_NOFOLLOW),
         noent_okay: true
-      });
-      node = lookup.node;
-      path = lookup.path;
+      }));
     }
     // perhaps we need to create the node
     var created = false;
-    if ((flags & 64)) {
+    if ((flags & O_CREAT)) {
       if (node) {
         // if O_CREAT and O_EXCL are set, error out if the node already exists
-        if ((flags & 128)) {
-          throw new FS.ErrnoError(20);
+        if ((flags & O_EXCL)) {
+          throw new FS.ErrnoError(EEXIST);
         }
       } else if (isDirPath) {
-        throw new FS.ErrnoError(31);
+        throw new FS.ErrnoError(EISDIR);
       } else {
         // node doesn't exist, try to create it
         // Ignore the permission bits here to ensure we can `open` this new
         // file below. We use chmod below to apply the permissions once the
         // file is open.
-        node = FS.mknod(path, mode | 511, 0);
+        node = FS.mknod(path, mode | S_IRWXUGO, 0);
         created = true;
       }
     }
     if (!node) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     // can't truncate a device
     if (FS.isChrdev(node.mode)) {
-      flags &= ~512;
+      flags &= ~O_TRUNC;
     }
     // if asked only for a directory, then this must be one
-    if ((flags & 65536) && !FS.isDir(node.mode)) {
-      throw new FS.ErrnoError(54);
+    if ((flags & O_DIRECTORY) && !FS.isDir(node.mode)) {
+      throw new FS.ErrnoError(ENOTDIR);
     }
     // check permissions, if this is not a file we just created now (it is ok to
     // create and write to a file with read-only permissions; it is read-only
@@ -3050,11 +3144,11 @@ var FS = {
       }
     }
     // do truncation if necessary
-    if ((flags & 512) && !created) {
+    if ((flags & O_TRUNC) && !created) {
       FS.truncate(node, 0);
     }
     // we've already handled these, don't pass down to the underlying vfs
-    flags &= ~(128 | 512 | 131072);
+    flags &= ~(O_EXCL | O_TRUNC | O_NOFOLLOW);
     // register the stream with the filesystem
     var stream = FS.createStream({
       node,
@@ -3073,13 +3167,13 @@ var FS = {
       stream.stream_ops.open(stream);
     }
     if (created) {
-      FS.chmod(node, mode & 511);
+      FS.chmod(node, mode & S_IRWXUGO);
     }
     return stream;
   },
   close(stream) {
     if (FS.isClosed(stream)) {
-      throw new FS.ErrnoError(8);
+      throw new FS.ErrnoError(EBADF);
     }
     if (stream.getdents) stream.getdents = null;
     // free readdir state
@@ -3087,7 +3181,7 @@ var FS = {
     // POLLNVAL so a blocking wait unblocks and an epoll registration is evicted
     // on its next derive. Only sockets/pipes/epoll ever carry a wait-queue, so
     // for every other stream (incl. nodeless noderawfs stdio) this is a no-op.
-    stream.node?.notifyListeners(32);
+    stream.node?.notifyListeners(POLLNVAL);
     try {
       if (stream.stream_ops.close) {
         stream.stream_ops.close(stream);
@@ -3104,69 +3198,69 @@ var FS = {
   },
   llseek(stream, offset, whence) {
     if (FS.isClosed(stream)) {
-      throw new FS.ErrnoError(8);
+      throw new FS.ErrnoError(EBADF);
     }
     if (!stream.seekable || !stream.stream_ops.llseek) {
-      throw new FS.ErrnoError(70);
+      throw new FS.ErrnoError(ESPIPE);
     }
-    if (whence != 0 && whence != 1 && whence != 2) {
-      throw new FS.ErrnoError(28);
+    if (whence != SEEK_SET && whence != SEEK_CUR && whence != SEEK_END) {
+      throw new FS.ErrnoError(EINVAL);
     }
     stream.position = stream.stream_ops.llseek(stream, offset, whence);
     stream.ungotten = [];
     return stream.position;
   },
-  read(stream, buffer, offset, length, position) {
+  read(stream, buffer, offset, length, position = undefined) {
     if (length < 0 || position < 0) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     if (FS.isClosed(stream)) {
-      throw new FS.ErrnoError(8);
+      throw new FS.ErrnoError(EBADF);
     }
-    if ((stream.flags & 2097155) === 1) {
-      throw new FS.ErrnoError(8);
+    if ((stream.flags & O_ACCMODE) === O_WRONLY) {
+      throw new FS.ErrnoError(EBADF);
     }
     if (FS.isDir(stream.node.mode)) {
-      throw new FS.ErrnoError(31);
+      throw new FS.ErrnoError(EISDIR);
     }
     if (!stream.stream_ops.read) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
-    var seeking = typeof position != "undefined";
+    var seeking = typeof position !== "undefined";
     if (!seeking) {
       position = stream.position;
     } else if (!stream.seekable) {
-      throw new FS.ErrnoError(70);
+      throw new FS.ErrnoError(ESPIPE);
     }
     var bytesRead = stream.stream_ops.read(stream, buffer, offset, length, position);
     if (!seeking) stream.position += bytesRead;
     return bytesRead;
   },
-  write(stream, buffer, offset, length, position, canOwn) {
+  write(stream, buffer, offset, length, position = undefined, canOwn = undefined) {
     if (length < 0 || position < 0) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     if (FS.isClosed(stream)) {
-      throw new FS.ErrnoError(8);
+      throw new FS.ErrnoError(EBADF);
     }
-    if ((stream.flags & 2097155) === 0) {
-      throw new FS.ErrnoError(8);
+    if ((stream.flags & O_ACCMODE) === O_RDONLY) {
+      throw new FS.ErrnoError(EBADF);
     }
     if (FS.isDir(stream.node.mode)) {
-      throw new FS.ErrnoError(31);
+      throw new FS.ErrnoError(EISDIR);
     }
     if (!stream.stream_ops.write) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
-    if (stream.seekable && stream.flags & 1024) {
+    if (stream.seekable && stream.flags & O_APPEND) {
       // seek to the end before writing in append mode
-      FS.llseek(stream, 0, 2);
+      FS.llseek(stream, 0, SEEK_END);
     }
-    var seeking = typeof position != "undefined";
+    var seeking = typeof position !== "undefined";
     if (!seeking) {
       position = stream.position;
     } else if (!stream.seekable) {
-      throw new FS.ErrnoError(70);
+      throw new FS.ErrnoError(ESPIPE);
     }
     var bytesWritten = stream.stream_ops.write(stream, buffer, offset, length, position, canOwn);
     if (!seeking) stream.position += bytesWritten;
@@ -3179,17 +3273,17 @@ var FS = {
     // to write to file opened in read-only mode with MAP_PRIVATE flag,
     // as all modifications will be visible only in the memory of
     // the current process.
-    if ((prot & 2) && !(flags & 2) && (stream.flags & 2097155) !== 2) {
-      throw new FS.ErrnoError(2);
+    if ((prot & PROT_WRITE) && !(flags & MAP_PRIVATE) && (stream.flags & O_ACCMODE) !== O_RDWR) {
+      throw new FS.ErrnoError(EACCES);
     }
-    if ((stream.flags & 2097155) === 1) {
-      throw new FS.ErrnoError(2);
+    if ((stream.flags & O_ACCMODE) === O_WRONLY) {
+      throw new FS.ErrnoError(EACCES);
     }
     if (!stream.stream_ops.mmap) {
-      throw new FS.ErrnoError(43);
+      throw new FS.ErrnoError(ENODEV);
     }
     if (!length) {
-      throw new FS.ErrnoError(28);
+      throw new FS.ErrnoError(EINVAL);
     }
     return stream.stream_ops.mmap(stream, length, position, prot, flags);
   },
@@ -3201,12 +3295,12 @@ var FS = {
   },
   ioctl(stream, cmd, arg) {
     if (!stream.stream_ops.ioctl) {
-      throw new FS.ErrnoError(59);
+      throw new FS.ErrnoError(ENOTTY);
     }
     return stream.stream_ops.ioctl(stream, cmd, arg);
   },
   readFile(path, opts = {}) {
-    opts.flags ??= 0;
+    opts.flags ??= O_RDONLY;
     opts.encoding ??= "binary";
     if (opts.encoding !== "utf8" && opts.encoding !== "binary") {
       abort(`Invalid encoding type "${opts.encoding}"`);
@@ -3223,7 +3317,7 @@ var FS = {
     return buf;
   },
   writeFile(path, data, opts = {}) {
-    opts.flags ??= 577;
+    opts.flags ??= O_TRUNC | O_CREAT | O_WRONLY;
     var stream = FS.open(path, opts.flags, opts.mode);
     data = FS_fileDataToTypedArray(data);
     FS.write(stream, data, 0, data.byteLength, undefined, opts.canOwn);
@@ -3235,10 +3329,10 @@ var FS = {
       follow: true
     });
     if (lookup.node === null) {
-      throw new FS.ErrnoError(44);
+      throw new FS.ErrnoError(ENOENT);
     }
     if (!FS.isDir(lookup.node.mode)) {
-      throw new FS.ErrnoError(54);
+      throw new FS.ErrnoError(ENOTDIR);
     }
     var errCode = FS.nodePermissions(lookup.node, "x");
     if (errCode) {
@@ -3293,7 +3387,7 @@ var FS = {
     FS.mkdir("/proc/self/fd");
     FS.mount({
       mount() {
-        var node = FS.createNode(proc_self, "fd", 16895, 73);
+        var node = FS.createNode(proc_self, "fd", S_IFDIR | S_IRWXUGO, S_IXUGO);
         node.stream_ops = {
           llseek: MEMFS.stream_ops.llseek
         };
@@ -3347,9 +3441,9 @@ var FS = {
       FS.symlink("/dev/tty1", "/dev/stderr");
     }
     // open default streams for the stdin, stdout and stderr devices
-    var stdin = FS.open("/dev/stdin", 0);
-    var stdout = FS.open("/dev/stdout", 1);
-    var stderr = FS.open("/dev/stderr", 1);
+    var stdin = FS.open("/dev/stdin", O_RDONLY);
+    var stdout = FS.open("/dev/stdout", O_WRONLY);
+    var stderr = FS.open("/dev/stderr", O_WRONLY);
   },
   staticInit() {
     FS.nameTable.length = 4096;
@@ -3357,11 +3451,8 @@ var FS = {
     FS.createDefaultDirectories();
     FS.createDefaultDevices();
     FS.createSpecialDirectories();
-    FS.filesystems = {
-      "MEMFS": MEMFS
-    };
   },
-  init(input, output, error) {
+  init(input = undefined, output = undefined, error = undefined) {
     FS.initialized = true;
     // Allow Module.stdin etc. to provide defaults, if none explicitly passed to us here
     input ??= Module["stdin"];
@@ -3419,8 +3510,8 @@ var FS = {
     }
     return ret;
   },
-  createPath(parent, path, canRead, canWrite) {
-    parent = typeof parent == "string" ? parent : FS.getPath(parent);
+  createPath(parent, path, canRead = undefined, canWrite = undefined) {
+    parent = typeof parent === "string" ? parent : FS.getPath(parent);
     var parts = path.split("/").reverse();
     while (parts.length) {
       var part = parts.pop();
@@ -3429,21 +3520,21 @@ var FS = {
       try {
         FS.mkdir(current);
       } catch (e) {
-        if (e.errno != 20) throw e;
+        if (e.errno != EEXIST) throw e;
       }
       parent = current;
     }
     return current;
   },
-  createFile(parent, name, properties, canRead, canWrite) {
-    var path = PATH.join2(typeof parent == "string" ? parent : FS.getPath(parent), name);
+  createFile(parent, name, properties, canRead = undefined, canWrite = undefined) {
+    var path = PATH.join2(typeof parent === "string" ? parent : FS.getPath(parent), name);
     var mode = FS_getMode(canRead, canWrite);
     return FS.create(path, mode);
   },
-  createDataFile(parent, name, data, canRead, canWrite, canOwn) {
+  createDataFile(parent, name, data = undefined, canRead = undefined, canWrite = undefined, canOwn = undefined) {
     var path = name;
     if (parent) {
-      parent = typeof parent == "string" ? parent : FS.getPath(parent);
+      parent = typeof parent === "string" ? parent : FS.getPath(parent);
       path = name ? PATH.join2(parent, name) : parent;
     }
     var mode = FS_getMode(canRead, canWrite);
@@ -3451,15 +3542,15 @@ var FS = {
     if (data) {
       data = FS_fileDataToTypedArray(data);
       // make sure we can write to the file
-      FS.chmod(node, mode | 146);
-      var stream = FS.open(node, 577);
+      FS.chmod(node, mode | S_IWUGO);
+      var stream = FS.open(node, O_TRUNC | O_CREAT | O_WRONLY);
       FS.write(stream, data, 0, data.length, 0, canOwn);
       FS.close(stream);
       FS.chmod(node, mode);
     }
   },
-  createDevice(parent, name, input, output) {
-    var path = PATH.join2(typeof parent == "string" ? parent : FS.getPath(parent), name);
+  createDevice(parent, name, input = undefined, output = undefined) {
+    var path = PATH.join2(typeof parent === "string" ? parent : FS.getPath(parent), name);
     var mode = FS_getMode(!!input, !!output);
     FS.createDevice.major ??= 64;
     var dev = FS.makedev(FS.createDevice.major++, 0);
@@ -3482,10 +3573,10 @@ var FS = {
           try {
             result = input();
           } catch (e) {
-            throw new FS.ErrnoError(29);
+            throw new FS.ErrnoError(EIO);
           }
           if (result === undefined && !bytesRead) {
-            throw new FS.ErrnoError(6);
+            throw new FS.ErrnoError(EAGAIN);
           }
           if (result === null || result === undefined) break;
           bytesRead++;
@@ -3501,7 +3592,7 @@ var FS = {
           try {
             output(buffer[offset + i]);
           } catch (e) {
-            throw new FS.ErrnoError(29);
+            throw new FS.ErrnoError(EIO);
           }
         }
         if (length) {
@@ -3521,11 +3612,11 @@ var FS = {
       try {
         obj.contents = readBinary(obj.url);
       } catch (e) {
-        throw new FS.ErrnoError(29);
+        throw new FS.ErrnoError(EIO);
       }
     }
   },
-  createLazyFile(parent, name, url, canRead, canWrite) {
+  createLazyFile(parent, name, url, canRead = undefined, canWrite = undefined) {
     // Lazy chunked Uint8Array (implements get and length from Uint8Array).
     // Actual getting is abstracted away for eventual reuse.
     class LazyUint8Array {
@@ -3583,10 +3674,10 @@ var FS = {
           // including this byte
           end = Math.min(end, datalength - 1);
           // if datalength-1 is selected, this is the last block
-          if (typeof lazyArray.chunks[chunkNum] == "undefined") {
+          if (typeof lazyArray.chunks[chunkNum] === "undefined") {
             lazyArray.chunks[chunkNum] = doXHR(start, end);
           }
-          if (typeof lazyArray.chunks[chunkNum] == "undefined") abort("doXHR failed!");
+          if (typeof lazyArray.chunks[chunkNum] === "undefined") abort("doXHR failed!");
           return lazyArray.chunks[chunkNum];
         });
         if (usesGzip || !datalength) {
@@ -3680,7 +3771,7 @@ var FS = {
       FS.forceLoadFile(node);
       var ptr = mmapAlloc(length);
       if (!ptr) {
-        throw new FS.ErrnoError(48);
+        throw new FS.ErrnoError(ENOMEM);
       }
       writeChunks(stream, HEAP8, ptr, length, position);
       return {
@@ -3722,7 +3813,7 @@ FS.staticInit();
   if (Module["thisProgram"]) thisProgram = Module["thisProgram"];
   var preInit = Module["preInit"];
   if (preInit) {
-    if (typeof preInit == "function") Module["preInit"] = preInit = [ preInit ];
+    if (typeof preInit === "function") Module["preInit"] = preInit = [ preInit ];
     // Written as a loop so that preInit functions that themselves add more
     // preInit functions.  Is this actually needed?
     while (preInit.length > 0) {
